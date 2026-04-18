@@ -1,0 +1,423 @@
+---
+title: "Planet calculators — positions, strength, and aspects"
+description: "VedAstro's planet calculators return sidereal longitude, zodiac sign, Nakshatra, Shadbala strength scores, motion, and aspects for the nine Grahas."
+keywords: ["vedastro planet calculator", "planet sign api", "shadbala", "nirayanalongitude", "planet strength", "vedic astrology api", "planet aspect"]
+---
+
+VedAstro exposes over 200 planetary calculators through the `Calculate` endpoint. Each calculator takes a planet name, a geographic location, and a birth (or query) time encoded directly in the URL path. This page documents the core planet-level calculators — covering zodiac placement, constellation, strength scores (Shadbala), motion, and aspects — along with the aggregate `AllPlanetData` calculator that returns every metric for a single planet in one call.
+
+## URL pattern
+
+```
+GET https://api.vedastro.org/api/Calculate/{calculatorName}/PlanetName/{planet}/Location/{location}/Time/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}
+```
+
+Use `All` in place of a planet name to get results for all nine planets (Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu) in a single response.
+
+## Parameters
+
+<ParamField path="calculatorName" type="string" required>
+  Name of the calculator to invoke. Must match the method name exactly (case-sensitive). See the sections below for all valid names on this page.
+</ParamField>
+
+<ParamField path="PlanetName" type="string" required>
+  The planet to calculate for. Accepted values: `Sun`, `Moon`, `Mars`, `Mercury`, `Jupiter`, `Venus`, `Saturn`, `Rahu`, `Ketu`. Use `All` to get results for every planet in one call.
+</ParamField>
+
+<ParamField path="Location" type="string" required>
+  Place of birth or query location. Pass a city name (e.g. `Singapore`, `London`) or a decimal lat/lon pair (e.g. `1.3521,103.8198`). URL-encode spaces as `%20`.
+</ParamField>
+
+<ParamField path="Time" type="string" required>
+  Date and time in the format `HH:MM/DD/MM/YYYY/±HH:MM` across five path segments. Example: `00:00/01/01/2000/+08:00`.
+</ParamField>
+
+---
+
+## Position and placement
+
+### `PlanetSign`
+
+Returns the zodiac sign the planet occupies at the given time, using the sidereal (Nirayana) coordinate system.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/PlanetSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "Name": "Sagittarius",
+    "DegreesIn": {
+      "DegreeMinuteSecond": "14° 56' 17",
+      "TotalDegrees": "14.938055555555556"
+    }
+  }
+}
+```
+
+<ResponseField name="Name" type="string">
+  The zodiac sign name. One of: `Aries`, `Taurus`, `Gemini`, `Cancer`, `Leo`, `Virgo`, `Libra`, `Scorpio`, `Sagittarius`, `Capricorn`, `Aquarius`, `Pisces`.
+</ResponseField>
+
+<ResponseField name="DegreesIn" type="object">
+  The planet's position within the sign.
+  <Expandable title="properties">
+    <ResponseField name="DegreeMinuteSecond" type="string">
+      Degrees, arcminutes, and arcseconds formatted as `DD° MM' SS`.
+    </ResponseField>
+    <ResponseField name="TotalDegrees" type="number">
+      Decimal degrees within the sign (0–30).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### `PlanetHouseName`
+
+Returns the house (bhava) the planet occupies, as a `House1`–`House12` value.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/PlanetHouseName/PlanetName/Moon/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "House7"
+}
+```
+
+---
+
+### `NirayanaLongitude`
+
+Returns the planet's full sidereal (Nirayana) ecliptic longitude from 0° to 360°, measured from the first point of Aries in the sidereal zodiac.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/NirayanaLongitude/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "DegreeMinuteSecond": "74° 56' 18",
+    "TotalDegrees": "74.93833333333333"
+  }
+}
+```
+
+<ResponseField name="DegreeMinuteSecond" type="string">
+  Longitude formatted as `DD° MM' SS` — degrees, arcminutes, arcseconds.
+</ResponseField>
+
+<ResponseField name="TotalDegrees" type="number">
+  Decimal longitude in the range 0–360.
+</ResponseField>
+
+---
+
+### `PlanetConstellation`
+
+Returns the Nakshatra (lunar mansion) and pada (quarter) the planet occupies. The result is a string combining the constellation name and the pada number separated by ` - `.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/PlanetConstellation/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "Aridra - 3"
+}
+```
+
+There are 27 Nakshatras, each spanning 13°20', and each is divided into 4 padas of 3°20' each.
+
+---
+
+## Dignity and motion
+
+### `PlanetIsExalted`
+
+Returns `true` if the planet is in its sign of exaltation (uccha).
+
+### `PlanetIsDebilitated`
+
+Returns `true` if the planet is in its sign of debilitation (neecha), the sign opposite to exaltation.
+
+### `Motion`
+
+Returns the planet's apparent motion direction. Possible values: `Direct`, `Retrograde`, `Stationary`.
+
+### `PlanetSpeed`
+
+Returns the planet's daily motion in decimal degrees. A negative value indicates retrograde motion; values near zero indicate a stationary planet.
+
+### `IsBenefic` / `IsMalefic`
+
+Natural benefic/malefic classification. Returns `true` or `false`. Note that Jupiter, Venus, waxing Moon, and unafflicted Mercury are natural benefics; Sun, Mars, Saturn, Rahu, and Ketu are natural malefics.
+
+---
+
+## Aspects and conjunctions
+
+### `PlanetsInConjunction`
+
+Returns a comma-separated list of planet names that are in conjunction with the queried planet. Returns an empty string if no planets are in conjunction.
+
+```json
+{ "Status": "Pass", "Payload": "Mercury" }
+```
+
+### `ReceivingAspectFrom`
+
+Returns a comma-separated list of planets that are casting a Vedic aspect on the queried planet.
+
+### `SignsPlanetIsAspecting`
+
+Returns the zodiac signs this planet casts its Vedic aspect upon. Each planet has special aspect rules: for example, Mars aspects the 4th, 7th, and 8th signs from its position; Saturn aspects the 3rd, 7th, and 10th.
+
+---
+
+## Shadbala — planetary strength
+
+Shadbala is the classical Vedic system of six-fold planetary strength. All strength values are expressed in Shashtiamsas (sixtieths of a degree). A higher score indicates a stronger planet.
+
+### Total strength
+
+| Calculator | Description |
+|---|---|
+| `ShadbalaPinda` | Total Shadbala score summed across all six components. |
+| `TotalStrength` | Alias for `ShadbalaPinda`. |
+
+### Individual Shadbala components
+
+| Calculator | Description |
+|---|---|
+| `SthanaBala` | Positional strength — exaltation, own sign, friendly sign, etc. |
+| `DigBala` | Directional strength — each planet is strongest in a specific house quadrant. |
+| `DrikBala` | Aspectual strength — strength from receiving benefic aspects. |
+| `OchchaBala` | Exaltation strength — based on distance from the exaltation point. |
+| `NaisargikaBala` | Natural strength — a fixed hierarchy: Sun > Moon > Venus > Jupiter > Mercury > Mars > Saturn. |
+
+### Kala Bala sub-components
+
+Kala Bala (temporal strength) is the most complex Shadbala component. It is composed of eight sub-factors.
+
+| Calculator | Description |
+|---|---|
+| `KalaBala` | Total temporal strength (sum of all sub-factors below). |
+| `HoraBala` | Hora (hour) strength — Sun and Moon rule alternating planetary hours. |
+| `MasaBala` | Monthly strength based on the lunar month lord. |
+| `VaraBala` | Day-of-week strength — each weekday is ruled by a planet. |
+| `NathonnathaBala` | Diurnal/nocturnal strength — day planets are strong during daytime, night planets at night. |
+| `PakshaBala` | Lunar phase strength — benefics gain strength during Shukla (waxing) paksha. |
+| `TribhagaBala` | Day/night third strength — the day is split into three thirds, each ruled by a planet. |
+| `AyanaBala` | Solstice strength based on the planet's declination relative to the equator. |
+| `AbdaBala` | Yearly lord strength. |
+| `ChestaBala` | Motional strength — a measure of the planet's speed relative to its mean motion. |
+
+---
+
+## AllPlanetData
+
+The `AllPlanetData` calculator aggregates every planetary metric into one response object for a single planet, avoiding the need to make separate calls for each calculator.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/AllPlanetData/PlanetName/Sun/Location/Singapore/Time/00:00/24/04/2024/+08:00
+```
+
+<ResponseField name="Status" type="string">
+  `"Pass"` on success, `"Fail"` on error.
+</ResponseField>
+
+<ResponseField name="Payload" type="object">
+  The full planet data object.
+  <Expandable title="All fields">
+    <ResponseField name="Sign" type="object">
+      Zodiac sign and degrees within the sign. Contains `Name` (string) and `DegreesIn` (object with `DegreeMinuteSecond` and `TotalDegrees`).
+    </ResponseField>
+    <ResponseField name="NirayanaLongitude" type="object">
+      Full sidereal longitude. Contains `DegreeMinuteSecond` and `TotalDegrees`.
+    </ResponseField>
+    <ResponseField name="SayanaLongitude" type="object">
+      Tropical longitude. Contains `DegreeMinuteSecond` and `TotalDegrees`.
+    </ResponseField>
+    <ResponseField name="SayanaLatitude" type="object">
+      Ecliptic latitude. Contains `DegreeMinuteSecond` and `TotalDegrees`.
+    </ResponseField>
+    <ResponseField name="Constellation" type="string">
+      Nakshatra and pada, e.g. `"Aridra - 3"`.
+    </ResponseField>
+    <ResponseField name="HousePlanetIsIn" type="string">
+      House number (1–12) the planet occupies.
+    </ResponseField>
+    <ResponseField name="Motion" type="string">
+      `"Direct"`, `"Retrograde"`, or `"Stationary"`.
+    </ResponseField>
+    <ResponseField name="Speed" type="string">
+      Daily motion in decimal degrees.
+    </ResponseField>
+    <ResponseField name="Declination" type="string">
+      Ecliptic declination in decimal degrees.
+    </ResponseField>
+    <ResponseField name="Exalted" type="string">
+      `"True"` or `"False"`.
+    </ResponseField>
+    <ResponseField name="Debilitated" type="string">
+      `"True"` or `"False"`.
+    </ResponseField>
+    <ResponseField name="Moolatrikona" type="string">
+      `"True"` if the planet is in its Moolatrikona sign.
+    </ResponseField>
+    <ResponseField name="IsPlanetInOwnHouse" type="string">
+      `"True"` if the planet occupies a sign it rules.
+    </ResponseField>
+    <ResponseField name="Benefic" type="string">
+      `"True"` if the planet acts as a natural benefic.
+    </ResponseField>
+    <ResponseField name="Malefic" type="string">
+      `"True"` if the planet acts as a natural malefic.
+    </ResponseField>
+    <ResponseField name="InKendra" type="string">
+      `"True"` if the planet is in a Kendra (angular) house (1, 4, 7, or 10).
+    </ResponseField>
+    <ResponseField name="PlanetsInConjuction" type="string">
+      Comma-separated list of planets in conjunction.
+    </ResponseField>
+    <ResponseField name="ConjunctWithMalefics" type="string">
+      `"True"` if one or more malefics are in conjunction.
+    </ResponseField>
+    <ResponseField name="AspectedByMalefics" type="string">
+      `"True"` if one or more malefics aspect this planet.
+    </ResponseField>
+    <ResponseField name="ReceivingAspectFrom" type="string">
+      Comma-separated list of planets casting aspects on this planet.
+    </ResponseField>
+    <ResponseField name="SignsPlanetIsAspecting" type="string">
+      Comma-separated list of zodiac signs this planet aspects.
+    </ResponseField>
+    <ResponseField name="TransmittingAspectToHouse" type="string">
+      House the planet's aspect falls on.
+    </ResponseField>
+    <ResponseField name="TransmittingAspectToPlanet" type="string">
+      Planet(s) receiving this planet's aspect.
+    </ResponseField>
+    <ResponseField name="PlanetHoraSign" type="string">
+      The Hora (D2) sign of the planet.
+    </ResponseField>
+    <ResponseField name="Drekkana" type="string">
+      The Drekkana (D3) sign of the planet.
+    </ResponseField>
+    <ResponseField name="Navamsa" type="string">
+      The Navamsa (D9) sign of the planet.
+    </ResponseField>
+    <ResponseField name="Saptamsa" type="string">
+      The Saptamsa (D7) sign of the planet.
+    </ResponseField>
+    <ResponseField name="Dwadasamsa" type="string">
+      The Dwadasamsa (D12) sign of the planet.
+    </ResponseField>
+    <ResponseField name="Thrimsamsa" type="string">
+      The Trimsamsa (D30) sign of the planet.
+    </ResponseField>
+    <ResponseField name="TemporaryFriends" type="string">
+      Planets that are temporary friends of this planet at the given time.
+    </ResponseField>
+    <ResponseField name="IsPlanetStrongInShadvarga" type="string">
+      `"True"` if the planet is strong in the Shadvarga (six-fold divisional chart) analysis.
+    </ResponseField>
+    <ResponseField name="ShadbalaPinda" type="string">
+      Total Shadbala score in Shashtiamsas.
+    </ResponseField>
+    <ResponseField name="TotalStrength" type="string">
+      Alias for `ShadbalaPinda`.
+    </ResponseField>
+    <ResponseField name="SthanaBala" type="string">
+      Positional strength component of Shadbala.
+    </ResponseField>
+    <ResponseField name="DigBala" type="string">
+      Directional strength component.
+    </ResponseField>
+    <ResponseField name="DrikBala" type="string">
+      Aspectual strength component.
+    </ResponseField>
+    <ResponseField name="OchchaBala" type="string">
+      Exaltation strength component.
+    </ResponseField>
+    <ResponseField name="NaisargikaBala" type="string">
+      Natural strength component.
+    </ResponseField>
+    <ResponseField name="KalaBala" type="string">
+      Total temporal strength component.
+    </ResponseField>
+    <ResponseField name="HoraBala" type="string">
+      Hora (planetary hour) sub-component of Kala Bala.
+    </ResponseField>
+    <ResponseField name="MasaBala" type="string">
+      Monthly lord sub-component of Kala Bala.
+    </ResponseField>
+    <ResponseField name="PakshaBala" type="string">
+      Lunar phase sub-component of Kala Bala.
+    </ResponseField>
+    <ResponseField name="TribhagaBala" type="string">
+      Day-third sub-component of Kala Bala.
+    </ResponseField>
+    <ResponseField name="AyanaBala" type="string">
+      Solstice strength sub-component of Kala Bala.
+    </ResponseField>
+    <ResponseField name="AbdaBala" type="string">
+      Yearly lord sub-component of Kala Bala.
+    </ResponseField>
+    <ResponseField name="ChestaBala" type="string">
+      Motional strength sub-component of Kala Bala.
+    </ResponseField>
+    <ResponseField name="NathonnathaBala" type="string">
+      Diurnal/nocturnal strength sub-component of Kala Bala.
+    </ResponseField>
+    <ResponseField name="VaraBala" type="string">
+      Day-of-week strength sub-component of Kala Bala.
+    </ResponseField>
+    <ResponseField name="KendraBala" type="string">
+      Angular house strength bonus applied during Shadbala computation.
+    </ResponseField>
+    <ResponseField name="DrekkanaBala" type="string">
+      Drekkana-based strength bonus.
+    </ResponseField>
+    <ResponseField name="OjayugmarasyamsaBala" type="string">
+      Odd/even sign strength component.
+    </ResponseField>
+    <ResponseField name="ShadvargaBala" type="string">
+      Six-divisional chart strength score.
+    </ResponseField>
+    <ResponseField name="SaptavargajaBala" type="string">
+      Seven-divisional chart strength score.
+    </ResponseField>
+    <ResponseField name="SwissEphemeris" type="string">
+      Raw Swiss Ephemeris output including longitude, latitude, distance, and speed data.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="House calculators" icon="house" href="/api-reference/calculators/houses">
+    Zodiac sign per house, house lords, and Bhava Bala strength.
+  </Card>
+  <Card title="Varga calculators" icon="table-cells" href="/api-reference/calculators/vargas">
+    Divisional chart positions across D1 through D30.
+  </Card>
+  <Card title="Dasa calculators" icon="clock" href="/api-reference/calculators/dasa">
+    Current Vimshottari Dasa and Bhukti lords with full period trees.
+  </Card>
+  <Card title="Calculate endpoint" icon="bolt" href="/api-reference/calculate">
+    Full URL pattern, parameter types, and response envelope reference.
+  </Card>
+</CardGroup>

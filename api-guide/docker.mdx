@@ -1,0 +1,94 @@
+---
+title: "Run VedAstro API with Docker"
+description: "Self-host the full VedAstro API server using Docker for high-volume workloads, offline use, or private data handling without public API throttle limits."
+keywords: ["vedastro docker", "self-host", "docker api", "vedic astrology server", "local api"]
+---
+
+The VedAstro API is available as a Docker image so you can run the full server on your own infrastructure. Self-hosting is useful when you need higher throughput than the public API allows, want to keep birth chart data private, or need to work offline. The image packages the Azure Functions isolated worker runtime together with the VedAstro library, so no additional runtime dependencies are required.
+
+<Tip>
+  A self-hosted instance is not subject to the throttling logic that applies to anonymous calls on the public API. You control the `AnonymousIpCallThreshold` environment variable directly — set it to `0` to disable throttling entirely.
+</Tip>
+
+## Prerequisites
+
+- [Docker](https://docs.docker.com/get-docker/) installed and running on your machine or server.
+
+## Deploying the API
+
+<Steps>
+  <Step title="Pull the Docker image">
+    Pull the latest VedAstro API image from Docker Hub:
+
+    ```bash
+    docker pull vedastro/api
+    ```
+  </Step>
+  <Step title="Run the container">
+    Start the container and map port 7071 on your host to port 80 inside the container:
+
+    ```bash
+    docker run -p 7071:80 vedastro/api
+    ```
+
+    The API server starts automatically. You should see Azure Functions host startup logs in the terminal.
+  </Step>
+  <Step title="Verify the server is running">
+    In a separate terminal, call the `ListAllCalls` endpoint to confirm the server is responding:
+
+    ```bash
+    curl "http://localhost:7071/api/ListAllCalls"
+    ```
+
+    You should receive a JSON array of all available calculator methods.
+  </Step>
+  <Step title="Point your application at the local server">
+    Replace the public API base URL in your application with your local address:
+
+    ```
+    http://localhost:7071
+    ```
+
+    All endpoints work identically to the public API. For example:
+
+    ```bash
+    curl "http://localhost:7071/api/Calculate/PlanetSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00"
+    ```
+  </Step>
+</Steps>
+
+## Common use cases
+
+| Use case | Why Docker helps |
+|----------|-----------------|
+| High-volume production apps | No shared throttle limits; scale compute to your needs |
+| Offline or air-gapped environments | No internet access required once the image is pulled |
+| Private birth chart data | Data never leaves your infrastructure |
+| Custom Ayanamsa defaults | Set environment variables to tune server behavior |
+
+## Configuration
+
+The container reads its settings from environment variables. Pass them with the `-e` flag:
+
+```bash
+docker run -p 7071:80 \
+  -e AnonymousIpCallThreshold=0 \
+  vedastro/api
+```
+
+Setting `AnonymousIpCallThreshold` to `0` disables IP-based throttling completely, which is appropriate for a private server where you control all callers.
+
+<Note>
+  The `Dockerfile` used to build this image is available in the `API/` directory of the [VedAstro GitHub repository](https://github.com/VedAstro/VedAstro). The image is based on `mcr.microsoft.com/azure-functions/dotnet-isolated:4-dotnet-isolated7.0` and builds from the solution root so both the `API` project and the `Library` project are included.
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="API overview" icon="map" href="/api-guide/overview">
+    Understand the URL structure and available endpoints.
+  </Card>
+  <Card title="Making calls" icon="code" href="/api-guide/making-calls">
+    See complete request and response examples.
+  </Card>
+</CardGroup>

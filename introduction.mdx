@@ -1,0 +1,66 @@
+---
+title: "What is VedAstro? Open-Source Vedic Astrology"
+description: "VedAstro is a free, MIT-licensed platform for Vedic Astrology — use the web app, REST API, .NET library, or Python package to access 200+ calculators."
+keywords: ["vedic astrology", "open source", "API", "horoscope", "vedastro", "swiss ephemeris"]
+---
+
+VedAstro is a non-profit, open-source platform that makes Vedic Astrology accessible to everyone. Whether you are a curious user exploring your birth chart, a developer integrating planetary data into an application, or a researcher studying astrological patterns, VedAstro provides the tools to do it — free of charge and without requiring a sign-up.
+
+## Four ways to use VedAstro
+
+VedAstro is available as a web app, a public REST API, a .NET NuGet package, and a Python library on PyPI. You can start with whichever approach fits your needs.
+
+<CardGroup cols={2}>
+  <Card title="Get started" icon="rocket" href="/quickstart">
+    Make your first API call and retrieve planetary data in under five minutes.
+  </Card>
+  <Card title="Horoscope charts" icon="chart-pie" href="/features/horoscope">
+    Generate South and North Indian rasi charts as SVG, directly from the web app or API.
+  </Card>
+  <Card title="Using the API" icon="plug" href="/api-guide/overview">
+    Learn the URL structure, response format, and available calculators for the public REST API.
+  </Card>
+  <Card title="Developer guide" icon="book" href="/developer/library">
+    Import VedAstro.Library into your .NET or Python project and call calculators directly.
+  </Card>
+</CardGroup>
+
+## The website
+
+The website at [vedastro.org](https://vedastro.org) is a Blazor WebAssembly application aimed at everyday users. You can generate a horoscope, run a life prediction chart, check marriage compatibility, find auspicious timing with Muhurtha, calculate numerology, and chat with the AI Astrologer — no account required for most features.
+
+## The public REST API
+
+The API at `api.vedastro.org` exposes more than 200 Vedic astrology calculators as HTTP GET endpoints. Each call is structured as a URL that describes the calculation, the planet or house, and the time and location parameters:
+
+```
+https://api.vedastro.org/api/Calculate/{calculatorName}/{parameterName}/{value}/...
+```
+
+No API key or sign-up is required for standard calls. The API returns JSON with a `Status` field and a `Payload` containing the result. See the [API guide](/api-guide/overview) for the full URL syntax and rate limit details.
+
+## The .NET library
+
+`VedAstro.Library` is the core calculation engine that powers both the website and the API. It is available as a NuGet package targeting .NET 7+. You can import it into any .NET project and call calculators directly without making network requests:
+
+```bash
+dotnet add package VedAstro.Library
+```
+
+The library uses [SwissEphNet](https://github.com/ygrenier/SwissEphNet), a .NET port of the Swiss Ephemeris, for high-precision astronomical position calculations. This is the same ephemeris used by professional Jyotish software worldwide.
+
+## The Python library
+
+For Python developers, VedAstro is also available on PyPI. It wraps the same calculation logic and exposes the same calculators in a Pythonic interface, suitable for data science, machine learning workflows, and scripting.
+
+## The AI Astrologer
+
+VedAstro includes an AI Astrologer — described as the world's first open-source Vedic AI astrologer — powered by Azure OpenAI. You can ask it questions about your birth chart, upcoming transits, or general Vedic concepts. It combines astrological calculation with a language model to provide contextual, personalised interpretations.
+
+## Open source and MIT licensed
+
+The entire VedAstro codebase — website, API server, and library — is published on [GitHub](https://github.com/VedAstro/VedAstro) under the MIT license. You can read the source, fork it, run it locally with Docker, or contribute new prediction methods. The project has been active since 2014 and is developed as a non-profit effort inspired by the tradition of Sage Parashara, who taught astrology freely.
+
+<Note>
+  The MIT license means you can use VedAstro code in commercial projects. No attribution is required beyond the license file.
+</Note>

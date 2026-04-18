@@ -1,0 +1,258 @@
+---
+title: "Person API — create and manage birth profiles"
+description: "Create, update, delete, and retrieve person profiles that store birth time and location for reuse across all VedAstro calculators."
+keywords: ["vedastro person api", "birth profile", "add person", "update person", "owner id", "person id"]
+---
+
+The VedAstro Person API lets you create and manage **person profiles** — records that store a name, birth date, birth time, birth location, and gender. Once a profile is saved, you can reference it by `personId` in any calculator call or compatibility check without repeating the full birth data each time. All person operations are routed through the main `Calculate` endpoint using named method calls.
+
+<Note>
+  Public persons — those with `ownerId` `101` — are read-only. You cannot create, update, or delete profiles under owner ID `101`. Attempting to do so returns an error.
+</Note>
+
+## AddPerson
+
+Creates a new person profile and returns its generated ID.
+
+```
+GET https://api.vedastro.org/api/Calculate/AddPerson/OwnerId/{ownerId}/Location/{location}/Time/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}/PersonName/{name}/Gender/{gender}
+```
+
+### Parameters
+
+<ParamField path="OwnerId" type="string" required>
+  The owner's user ID. Every profile belongs to an owner. Use your account ID to create private profiles. Profiles under owner ID `101` are public and cannot be modified.
+</ParamField>
+
+<ParamField path="Location" type="string" required>
+  Birth location. Pass a city name (e.g., `Singapore`) or a decimal latitude/longitude pair (e.g., `1.3521,103.8198`). URL-encode spaces as `%20`.
+</ParamField>
+
+<ParamField path="Time" type="string" required>
+  Birth date and time in five path segments: `HH:MM/DD/MM/YYYY/±HH:MM`. Example: `00:00/17/10/1931/+08:00`.
+</ParamField>
+
+<ParamField path="PersonName" type="string" required>
+  The person's display name. URL-encode spaces as `%20`. Example: `Test%20Person`.
+</ParamField>
+
+<ParamField path="Gender" type="string" required>
+  The person's gender. Accepted values: `Male`, `Female`.
+</ParamField>
+
+<ParamField path="Notes" type="string">
+  Optional JSON string for storing arbitrary metadata about the person. URL-encode the JSON. Example: `%7B%22source%22%3A%22AA%22%7D` (which decodes to `{"source":"AA"}`).
+</ParamField>
+
+<ParamField path="failIfDuplicate" type="boolean" default="false">
+  Optional. When `true`, the server throws an exception if a person with the same name, birth year, and owner already exists in the database. Use this to prevent accidental duplicate entries.
+</ParamField>
+
+### Response
+
+<ResponseField name="Status" type="string" required>
+  `"Pass"` on success, `"Fail"` on error.
+</ResponseField>
+
+<ResponseField name="Payload" type="string" required>
+  The newly created person's unique ID string. Store this ID to reference the person in future API calls.
+</ResponseField>
+
+### Example
+
+```bash
+GET https://api.vedastro.org/api/Calculate/AddPerson/OwnerId/user123/Location/Singapore/Time/00:00/17/10/1931/+08:00/PersonName/Test%20Person/Gender/Male
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "user123-Test-Person-1931"
+}
+```
+
+---
+
+## UpdatePerson
+
+Updates an existing person profile identified by `personId`. The person ID itself is immutable — updating a profile rewrites its name, birth time, location, and gender while keeping the original ID.
+
+```
+GET https://api.vedastro.org/api/Calculate/UpdatePerson/OwnerId/{ownerId}/PersonId/{personId}/Location/{location}/Time/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}/PersonName/{name}/Gender/{gender}
+```
+
+### Parameters
+
+<ParamField path="OwnerId" type="string" required>
+  The owner's user ID. Must match the owner of the profile being updated. Owner ID `101` is not permitted.
+</ParamField>
+
+<ParamField path="PersonId" type="string" required>
+  The ID of the profile to update. This was returned when the profile was first created.
+</ParamField>
+
+<ParamField path="Location" type="string" required>
+  Updated birth location. Same format as `AddPerson`.
+</ParamField>
+
+<ParamField path="Time" type="string" required>
+  Updated birth date and time. Same five-segment format as `AddPerson`.
+</ParamField>
+
+<ParamField path="PersonName" type="string" required>
+  Updated display name.
+</ParamField>
+
+<ParamField path="Gender" type="string" required>
+  Updated gender. Accepted values: `Male`, `Female`.
+</ParamField>
+
+<ParamField path="Notes" type="string">
+  Optional. Updated metadata JSON, URL-encoded.
+</ParamField>
+
+### Response
+
+<ResponseField name="Status" type="string" required>
+  `"Pass"` on success, `"Fail"` on error.
+</ResponseField>
+
+<ResponseField name="Payload" type="string" required>
+  Returns the string `"Updated!"` to confirm the profile was saved.
+</ResponseField>
+
+---
+
+## DeletePerson
+
+Removes a person profile from the database permanently.
+
+```
+GET https://api.vedastro.org/api/Calculate/DeletePerson/OwnerId/{ownerId}/PersonId/{personId}
+```
+
+### Parameters
+
+<ParamField path="OwnerId" type="string" required>
+  The owner's user ID.
+</ParamField>
+
+<ParamField path="PersonId" type="string" required>
+  The ID of the profile to delete.
+</ParamField>
+
+### Response
+
+<ResponseField name="Status" type="string" required>
+  `"Pass"` on success, `"Fail"` on error.
+</ResponseField>
+
+<ResponseField name="Payload" type="string" required>
+  Returns `"Updated!"` to confirm deletion.
+</ResponseField>
+
+---
+
+## GetPerson
+
+Retrieves a single person's profile by ID.
+
+```
+GET https://api.vedastro.org/api/Calculate/GetPerson/OwnerId/{ownerId}/PersonId/{personId}
+```
+
+### Parameters
+
+<ParamField path="OwnerId" type="string" required>
+  The owner's user ID. Required for privacy — you can only retrieve profiles you own or that belong to owner `101`.
+</ParamField>
+
+<ParamField path="PersonId" type="string" required>
+  The ID of the profile to retrieve.
+</ParamField>
+
+### Response
+
+<ResponseField name="Status" type="string" required>
+  `"Pass"` on success, `"Fail"` on error.
+</ResponseField>
+
+<ResponseField name="Payload" type="object" required>
+  A person profile object.
+
+  <Expandable title="Person profile fields">
+    <ResponseField name="PersonId" type="string">
+      Unique identifier for the profile.
+    </ResponseField>
+    <ResponseField name="Name" type="string">
+      Display name.
+    </ResponseField>
+    <ResponseField name="BirthTime" type="object">
+      The stored birth time, including date, time-of-day, location, and UTC offset.
+    </ResponseField>
+    <ResponseField name="Gender" type="string">
+      `Male` or `Female`.
+    </ResponseField>
+    <ResponseField name="OwnerId" type="string">
+      ID of the user who owns this profile.
+    </ResponseField>
+    <ResponseField name="Notes" type="string">
+      Arbitrary metadata stored when the profile was created.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## GetPersonList
+
+Returns all person profiles for a given owner.
+
+```
+GET https://api.vedastro.org/api/Calculate/GetPersonList/OwnerId/{ownerId}
+```
+
+When a visitor logs in, their session profiles are automatically transferred to their account. Pass `visitorId` as an optional parameter to trigger this merge:
+
+```
+GET https://api.vedastro.org/api/Calculate/GetPersonList/OwnerId/{ownerId}/visitorId/{visitorId}
+```
+
+### Response
+
+<ResponseField name="Status" type="string" required>
+  `"Pass"` on success, `"Fail"` on error.
+</ResponseField>
+
+<ResponseField name="Payload" type="array" required>
+  A JSON array of person profile objects. Each entry has the same shape as the `GetPerson` response.
+</ResponseField>
+
+---
+
+## Notes on person IDs
+
+<Info>
+  Person IDs are generated by combining the `ownerId`, `personName`, and birth year into a human-readable string. The ID is immutable — once created, it never changes, even if you update the profile's other fields.
+</Info>
+
+<Warning>
+  The `failIfDuplicate` flag on `AddPerson` uses the same ID-generation logic to detect duplicates. If a profile with the same owner, name, and birth year already exists and `failIfDuplicate` is `true`, the call returns a `"Fail"` status. Set it to `false` (the default) to silently upsert.
+</Warning>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Match API" icon="heart" href="/api-reference/match">
+    Run a marriage compatibility check using a saved person profile.
+  </Card>
+  <Card title="Events Chart" icon="chart-line" href="/api-reference/events-chart">
+    Generate a life prediction chart for a person by their ID.
+  </Card>
+  <Card title="Calculate endpoint" icon="calculator" href="/api-reference/calculate">
+    Pass a person's birth data inline to any calculator without saving a profile.
+  </Card>
+  <Card title="Authentication" icon="key" href="/api-guide/authentication">
+    Learn how owner IDs and API keys work together.
+  </Card>
+</CardGroup>

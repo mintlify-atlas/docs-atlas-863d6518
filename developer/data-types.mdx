@@ -1,0 +1,186 @@
+---
+title: "VedAstro core data types: Time, Person, and planets"
+description: "Reference for the fundamental data types every VedAstro developer uses: Time, GeoLocation, Person, planet and zodiac enums, and CalculatorResult."
+---
+
+Every calculation in VedAstro.Library begins with the same small set of data types. Understanding how `Time`, `GeoLocation`, and `Person` are constructed — and how the planet, house, and zodiac enums behave — is the prerequisite for calling any calculator method or writing a new one.
+
+<Note>
+`Time` and `Person` are defined as `struct` types, not classes. This is intentional: structs are stack-allocated and have no reference-identity overhead, which matters when the engine evaluates hundreds of time slices in a single Dasa or Muhurtha scan. Treat them as immutable value objects and avoid passing them by reference unless profiling indicates a specific bottleneck.
+</Note>
+
+<AccordionGroup>
+  <Accordion title="Time">
+    `Time` represents a single moment in time paired with a geographic location. The library needs the location because Local Mean Time (LMT) — derived from the observer's longitude — is used internally for planetary calculations alongside Standard Time.
+
+    **Constructor**
+
+    ```csharp
+    Time(string stdDateTimeText, GeoLocation geoLocation)
+    ```
+
+    The `stdDateTimeText` string must follow the format `"HH:mm DD/MM/YYYY zzz"` where `zzz` is the UTC offset.
+
+    ```csharp
+    var birthTime = new Time(
+        "00:00 17/10/1931 +08:00",
+        new GeoLocation("Singapore", 103.8198, 1.3521)
+    );
+    ```
+
+    **Key members**
+
+    | Member | Returns | Description |
+    |---|---|---|
+    | `StdDate()` | `int` | Day of month (1–31) |
+    | `StdYear()` | `int` | Four-digit year |
+    | `GetStdDateTimeOffset()` | `DateTimeOffset` | Full standard date-time with offset |
+    | `AddHours(double hours)` | `Time` | Returns a new `Time` shifted by the given number of hours |
+
+    **Static constants**
+
+    `Time.Empty` — a placeholder instance (`"00:00 01/01/2000 +08:00"` at `GeoLocation.Empty`) used where a null-safe sentinel is needed.
+  </Accordion>
+
+  <Accordion title="GeoLocation">
+    `GeoLocation` holds the name and coordinates of a place. It is always paired with a `Time` to provide the positional context needed for sunrise, sunset, and LMT calculations.
+
+    **Constructor**
+
+    ```csharp
+    GeoLocation(string name, double longitude, double latitude)
+    ```
+
+    Eastern longitudes are positive; western longitudes are negative.
+
+    ```csharp
+    var singapore = new GeoLocation("Singapore", 103.8198, 1.3521);
+    var london    = new GeoLocation("London, UK", -0.1276, 51.5074);
+    ```
+
+    The constructor validates the coordinates and attempts to auto-correct common decimal-placement errors that arrive from external APIs.
+
+    **Pre-built constants**
+
+    The class exposes a set of ready-made instances for common cities: `GeoLocation.Tokyo`, `GeoLocation.London`, `GeoLocation.Singapore`, `GeoLocation.Mumbai`, and more. These are useful in tests and quick experiments.
+
+    **API usage note**
+
+    When constructing `Time` objects through the HTTP API rather than the library directly, you may pass a city name string instead of explicit coordinates. The server's `LocationManager` resolves the name to coordinates before constructing the `GeoLocation` instance.
+  </Accordion>
+
+  <Accordion title="Person">
+    `Person` bundles all the birth data for an individual into a single value. Calculators that need natal information — horoscope, Dasa, match scoring — accept a `Person` alongside a `Time`.
+
+    **Constructors**
+
+    For quick use without database storage:
+
+    ```csharp
+    Person(string name, Time birthTime, Gender gender)
+    ```
+
+    For database-backed profiles:
+
+    ```csharp
+    Person(string ownerId, string id, string name, Time birthTime, Gender gender,
+           string notes = "", List<LifeEvent> lifeEventList = null)
+    ```
+
+    **Key properties**
+
+    | Property | Type | Description |
+    |---|---|---|
+    | `Id` | `string` | Stable identifier, generated once at creation |
+    | `OwnerId` | `string` | Links the profile to a user account |
+    | `Name` | `string` | Display name |
+    | `BirthTime` | `Time` | Birth date, time, and location |
+    | `Gender` | `Gender` | `Gender.Male` or `Gender.Female` |
+    | `LifeEventList` | `List<LifeEvent>` | Optional life events used in Dasa analysis |
+
+    **Gender enum**
+
+    ```csharp
+    public enum Gender { Empty, Male, Female }
+    ```
+  </Accordion>
+
+  <Accordion title="PlanetName">
+    `PlanetName` is a class (not a plain enum) that wraps an internal `PlanetNameEnum`. Static readonly constants on the class are used everywhere in calculator calls.
+
+    **The nine standard planets**
+
+    ```
+    PlanetName.Sun      PlanetName.Moon     PlanetName.Mars
+    PlanetName.Mercury  PlanetName.Jupiter  PlanetName.Venus
+    PlanetName.Saturn   PlanetName.Rahu     PlanetName.Ketu
+    ```
+
+    `Rahu` is the true lunar node (where the Moon's orbit crosses the ecliptic). `Ketu` is the true osculating apogee.
+
+    **Useful list constants**
+
+    | Constant | Contents |
+    |---|---|
+    | `PlanetName.All7Planets` | Sun through Saturn (excludes Rahu and Ketu) |
+    | `PlanetName.All9Planets` | All seven plus Rahu and Ketu |
+    | `PlanetName.All9WithUpagrahas` | All nine plus the shadow planets (Dhuma, Gulika, Maandi, etc.) |
+  </Accordion>
+
+  <Accordion title="HouseName enum">
+    `HouseName` represents one of the twelve astrological houses. It is an `enum` with an underlying integer so house numbers can be compared and iterated numerically.
+
+    ```csharp
+    public enum HouseName
+    {
+        Empty  = 0,
+        House1 = 1, House2 = 2, House3 = 3,
+        House4 = 4, House5 = 5, House6 = 6,
+        House7 = 7, House8 = 8, House9 = 9,
+        House10 = 10, House11 = 11, House12 = 12,
+    }
+    ```
+
+    The `HouseNameExtensions` static class provides `FromString`, `FromXml`, `FromJson`, and `ToXml` helpers that the serialisation layer uses internally.
+  </Accordion>
+
+  <Accordion title="ZodiacName enum">
+    `ZodiacName` represents one of the twelve zodiac signs in tropical/sidereal order.
+
+    ```csharp
+    public enum ZodiacName
+    {
+        Empty = 0,
+        Aries = 1, Taurus = 2, Gemini = 3, Cancer = 4,
+        Leo = 5, Virgo = 6, Libra = 7, Scorpio = 8,
+        Sagittarius = 9, Capricorn = 10, Aquarius = 11, Pisces = 12
+    }
+    ```
+
+    `ZodiacNameExtensions.AllZodiacSigns` returns all twelve values (excluding `Empty`) as a `List<ZodiacName>`, which is convenient for iterating over the full zodiac.
+  </Accordion>
+
+  <Accordion title="CalculatorResult">
+    `CalculatorResult` is the return type of every method decorated with `[EventCalculator]`. It signals whether an event is occurring at the given time and carries the description and nature that will be shown to the user.
+
+    **Key properties**
+
+    | Property | Type | Description |
+    |---|---|---|
+    | `Occuring` | `bool` | `true` if the event is active at the evaluated time |
+    | `Description` | `string` | Human-readable explanation shown in the UI |
+    | `Nature` | `EventNature` | `Good`, `Bad`, or `Neutral` |
+
+    **Usage in a calculator**
+
+    ```csharp
+    // Event is occurring
+    return new CalculatorResult { Occuring = true };
+
+    // Event is not occurring
+    return new CalculatorResult { Occuring = false };
+    ```
+
+    The description and nature are typically sourced from `HoroscopeDataList.xml` rather than hard-coded in the method, so the method itself only needs to set `Occuring`.
+  </Accordion>
+</AccordionGroup>

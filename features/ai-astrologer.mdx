@@ -1,0 +1,101 @@
+---
+title: "AI Astrologer: chat with a Vedic AI"
+description: "Chat with the world's first open-source Vedic AI, powered by Azure OpenAI and grounded in your horoscope data to deliver genuine Vedic interpretations."
+---
+
+VedAstro's AI Astrologer is the world's first open-source Vedic AI astrologer. It combines Azure OpenAI's language models with VedAstro's horoscope calculation engine to answer your questions about your birth chart using genuine Vedic Astrology principles — not generic LLM responses. The full source code for the AI system is available in the VedAstro GitHub repository under the MIT licence.
+
+<Note>
+The AI Astrologer interprets your horoscope using Vedic Astrology principles derived from classical texts. Its responses are grounded in your actual chart data, not in general knowledge about astrology. If you ask about a planetary placement, the AI first fetches your chart and then interprets what it finds there.
+</Note>
+
+## How it works
+
+<Steps>
+  <Step title="You ask a question">
+    Type any question about your horoscope — career, relationships, health, life periods, or specific planetary placements. The AI also offers preset questions as starting points.
+  </Step>
+  <Step title="The system fetches your horoscope data">
+    Before the question reaches the language model, VedAstro's calculator engine fetches your actual planetary positions, house placements, Dasa periods, and relevant predictive data.
+  </Step>
+  <Step title="Horoscope data is injected as context">
+    The fetched chart data is assembled into a structured prompt and sent to the language model as context. The model only interprets what the chart actually shows — it cannot fabricate planetary positions.
+  </Step>
+  <Step title="The AI returns a Vedic interpretation">
+    The response explains what the chart data means in Vedic Astrology terms, citing the specific placements and principles that inform the interpretation.
+  </Step>
+  <Step title="Follow-up suggestions are offered">
+    After each response, the AI suggests follow-up questions to guide deeper exploration: **"Why?"**, **"How?"**, and **"Tell me more..."**
+  </Step>
+</Steps>
+
+## Technical architecture
+
+The AI Astrologer is implemented in the `ChatAPI` class and uses the following stack:
+
+| Component | Technology |
+|---|---|
+| Language model | Azure OpenAI (GPT-4 class) |
+| Horoscope data | VedAstro calculator engine (Swiss Ephemeris backend) |
+| Message history | Azure Table Storage (`ChatMessage` table) |
+| Preset question embeddings | Azure Table Storage (`PresetQuestionEmbeddings` table) |
+| Follow-up suggestions | Hardcoded: "Why?", "How?", "Tell me more..." |
+
+### Conversation memory
+
+Chat messages are stored per session in Azure Table Storage. This gives the AI access to the conversation history within a session, so follow-up questions like "Why?" are interpreted in the correct context of the previous exchange — not as isolated queries.
+
+### Preset question embeddings
+
+The system maintains a set of pre-computed question embeddings for common horoscope questions. When a user's question is semantically close to a preset question, the system can route it efficiently without a full synthesis call.
+
+### Automatic reply filtering
+
+The `ChatAPI` includes a filter (`AutoReplySillyQuestion`) that catches questions outside the AI's scope — such as requests for specific calendar dates ("When will this happen?") — and redirects the user to the Life Predictor instead. This keeps the AI focused on chart interpretation rather than event timing.
+
+## Available at vedastro.org
+
+The AI Astrologer chat interface is available at [vedastro.org/AstrologerChat](https://vedastro.org/AstrologerChat). You can:
+
+- Ask free-form questions about any placement in your chart
+- Use preset question templates to get started
+- Continue a conversation with follow-up questions
+- Switch between different saved person profiles
+
+<Warning>
+The AI Astrologer's responses are for educational and entertainment purposes only. They are not a substitute for professional advice in medical, legal, financial, or personal matters. Vedic Astrology is a traditional knowledge system; interpretations reflect classical principles and should be understood in that context.
+</Warning>
+
+## Example questions to ask
+
+<AccordionGroup>
+  <Accordion title="Career and purpose">
+    - "What does my 10th house say about my career?"
+    - "Which planets influence my professional success?"
+    - "What period am I in and how does it affect my work?"
+  </Accordion>
+  <Accordion title="Relationships and marriage">
+    - "What does Venus in my chart indicate about relationships?"
+    - "What is the 7th house lord and what does its placement mean?"
+    - "When is a favourable period for marriage according to my Dasa?"
+  </Accordion>
+  <Accordion title="Health and constitution">
+    - "What does my ascendant and its lord say about my physical constitution?"
+    - "Are there any challenging planetary combinations affecting my 6th house?"
+  </Accordion>
+  <Accordion title="Spiritual growth">
+    - "What does Ketu's placement in my chart indicate?"
+    - "What is my 12th house situation and what does it mean for liberation?"
+  </Accordion>
+</AccordionGroup>
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Horoscope charts" icon="chart-pie" href="/features/horoscope">
+    Understand the chart data that the AI uses as its context.
+  </Card>
+  <Card title="Life Predictor" icon="timeline" href="/features/life-predictor">
+    Use the Life Predictor for timing questions the AI redirects you toward.
+  </Card>
+</CardGroup>

@@ -1,0 +1,59 @@
+---
+title: "Authenticate VedAstro API calls with API keys"
+description: "The VedAstro API is free with no sign-up required. API keys disable throttling for high-volume server-side callers that need consistent full-speed access."
+keywords: ["vedastro api key", "authentication", "throttling", "rate limit", "api access"]
+---
+
+The VedAstro API is free to use and requires no account or authentication for basic calls. However, unauthenticated server-side requests are subject to throttling to protect the shared infrastructure from abuse. If you are building a high-volume application, an API key disables that throttling and unlocks full-speed access.
+
+## How throttling works
+
+Every incoming request passes through the `ThrottleManager` before the calculator runs. The manager checks three things in order:
+
+1. **Browser request** — If the `User-Agent` header matches a known browser pattern (Chrome, Firefox, Safari, Edge, Opera, etc.), the call is allowed through immediately with no delay.
+2. **Valid API key** — If the URL contains a recognized `APIKey` segment, the call is logged against that key and proceeds at full speed.
+3. **Anonymous server call** — If neither condition is met, the server tracks the caller's IP address. Once the call count from that IP exceeds a configured threshold within a 60-second window, a delay of up to 100 seconds is applied before the response is returned.
+
+<Note>
+  Calls made directly from a web browser are exempt from throttling. If you are building a client-side web application and calling the API from JavaScript in the browser, no API key is needed.
+</Note>
+
+<Warning>
+  Sustained high-volume anonymous calls may result in your IP address being blocked entirely. If you are running automated or server-side workloads, request an API key before going to production.
+</Warning>
+
+## Passing an API key
+
+Add `APIKey/{your-key}` anywhere in the parameter segment of the URL. The `ThrottleManager` extracts and removes the key before the calculator processes the remaining parameters, so it does not affect the calculation itself.
+
+**Without an API key (throttled)**
+
+```bash
+curl "https://api.vedastro.org/api/Calculate/PlanetSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00"
+```
+
+**With an API key (full speed)**
+
+```bash
+curl "https://api.vedastro.org/api/Calculate/PlanetSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00/APIKey/your-api-key-here"
+```
+
+The `APIKey` segment can appear at any position within the parameter string — before or after other parameters.
+
+## Requesting an API key
+
+API keys are issued by the VedAstro team. To request one:
+
+- **Slack** — Join the VedAstro community via the link in the [GitHub repository README](https://github.com/VedAstro/VedAstro) and ask in the `#api` channel.
+- **GitHub** — Open an issue on the [VedAstro GitHub repository](https://github.com/VedAstro/VedAstro) with a brief description of your use case.
+
+There is no automated sign-up flow at this time. API keys are granted manually based on use case.
+
+## Summary
+
+| Caller type | Throttled? | What to do |
+|-------------|------------|------------|
+| Browser (any) | No | Nothing — calls pass through automatically |
+| Server-side, low volume | Possibly | Monitor for slow responses; request a key if needed |
+| Server-side, high volume | Yes | Request an API key before deploying to production |
+| Self-hosted Docker instance | No | Throttling is controlled by the `AnonymousIpCallThreshold` environment variable; set it to `0` to disable |

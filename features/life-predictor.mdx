@@ -1,0 +1,126 @@
+---
+title: "Life Predictor: Vimshottari Dasa chart"
+description: "VedAstro's Life Predictor uses the 120-year Vimshottari Dasa system to generate an algorithmic timeline of planetary periods, sub-periods, and life events."
+---
+
+VedAstro's Life Predictor combines the Vimshottari Dasa planetary period system with Gochara (transit) analysis to produce a visual, colour-coded life chart — an algorithmic timeline that maps out favourable and unfavourable periods from birth to age 120. The same engine was used to analyse the life events of Steve Jobs, Marilyn Monroe, and Elon Musk with the predictions documented in the project README.
+
+## What is Vimshottari Dasa?
+
+Vimshottari Dasa is a 120-year cycle used in Jyotish (Vedic Astrology) to time events in a person's life. The system is governed by the Moon's nakshatra (lunar constellation) at birth. Each of the nine planets rules a fixed portion of the 120-year cycle:
+
+| Planet | Dasa duration |
+|---|---|
+| Sun (Surya) | 6 years |
+| Moon (Chandra) | 10 years |
+| Mars (Kuja) | 7 years |
+| Rahu | 18 years |
+| Jupiter (Guru) | 16 years |
+| Saturn (Shani) | 19 years |
+| Mercury (Budha) | 17 years |
+| Ketu | 7 years |
+| Venus (Shukra) | 20 years |
+
+The starting planet and its remaining balance are determined by how far the Moon has travelled through its nakshatra at the moment of birth.
+
+## The Dasa hierarchy
+
+Vimshottari Dasa nests seven levels of planetary sub-periods, each dividing the parent period into proportional segments ruled by each of the nine planets in turn:
+
+```
+Dasa (PD1)         — main period (~7–20 years)
+└── Bhukti (PD2)   — sub-period
+    └── Antaram (PD3)
+        └── Sukshma (PD4)
+            └── Prana (PD5)
+                └── Avi Prana (PD6)
+                    └── Viprana (PD7)
+```
+
+VedAstro calculates down to PD4 by default and exposes deeper levels through the API. Each period carries the combined signification of its lord and all parent lords, giving precise timing to within hours for the innermost sub-periods.
+
+<Info>
+The Antaram (PD3) and Sukshma (PD4) sub-period formulas in VedAstro are derived experimentally from B.V. Raman's foundational work on Dasa calculations. The outermost Dasa and Bhukti boundaries are mathematically exact; the inner levels follow the same proportional logic extended downward.
+</Info>
+
+## Period data structure
+
+Each Dasa period returned by the API includes the following fields, matching the `dasaDataJson` structure in `VimshottariDasa.cs`:
+
+```json
+{
+  "Type": "Bhukti",
+  "Start": "1955-02-24 +05:30",
+  "End": "1957-04-24 +05:30",
+  "DurationHours": 18984,
+  "DurationText": "2 years 2 months",
+  "TechnicalName": "SunMoonBhukti",
+  "Lord": "Moon",
+  "ParentLord": "Sun",
+  "Nature": "Benefic",
+  "Description": "Moon Bhukti under Sun Dasa. Moon rules the mind and emotions...",
+  "SubDasas": { ... }
+}
+```
+
+| Field | Description |
+|---|---|
+| `Type` | Period level: `Dasa`, `Bhukti`, `Antaram`, `Sukshma`, etc. |
+| `Start` / `End` | ISO timestamp with timezone offset |
+| `DurationHours` | Exact duration in hours |
+| `Lord` | Planet ruling this period |
+| `ParentLord` | Planet ruling the parent period |
+| `Nature` | `Benefic` (green) or `Malefic` (red) — shown visually on the chart |
+| `Description` | Textual interpretation of this period combination |
+
+## How the Life Predictor chart works
+
+The Life Predictor page combines two prediction systems to build the timeline:
+
+<Steps>
+  <Step title="Calculate Dasa periods">
+    Starting from the birth time and Moon's nakshatra position, the engine calculates all Dasa and Bhukti periods across the 120-year span.
+  </Step>
+  <Step title="Overlay Gochara (transit) events">
+    Each Dasa period is cross-checked against planetary transits (Gochara) over the natal chart. Transits add a second layer of timing precision for events within each period.
+  </Step>
+  <Step title="Score each period's nature">
+    The combined lord of the Dasa and Bhukti, their relationships to each other and to the natal chart, and the Gochara picture are evaluated to produce a `Benefic` or `Malefic` nature score for each interval.
+  </Step>
+  <Step title="Render the visual chart">
+    Benefic periods render in green; malefic periods render in red. The width of each bar on the chart is proportional to the period's duration, giving an at-a-glance view of the life arc.
+  </Step>
+</Steps>
+
+## API usage
+
+Use the EventsChart endpoint to generate a full life chart for a saved person:
+
+```bash
+GET https://api.vedastro.org/api/Calculate/EventsChart/PersonId/{personId}/EventTag/Dasa/StartTime/01/01/1970/+00:00/EndTime/01/01/2090/+00:00
+```
+
+To retrieve raw Dasa period data as JSON (without the chart image):
+
+```bash
+GET https://api.vedastro.org/api/Calculate/VimshottariDasa/PersonId/{personId}
+```
+
+The response is a nested JSON object where each Dasa lord is a key, and its value contains the period data plus a `SubDasas` object with the Bhukti breakdown.
+
+## Famous prediction examples
+
+The VedAstro project includes documented case studies using the Life Predictor:
+
+- **Steve Jobs** — The Rahu Dasa period from 1990 aligns with his return to Apple and the release of the iMac, iLife, and iTunes.
+- **Marilyn Monroe** — The Dasa and Bhukti periods around her Saturn cycle match the documented turbulence and eventual end of her career.
+- **Elon Musk** — Ongoing Dasa analysis tracks his Saturn period and its relationship to major business milestones.
+
+<CardGroup cols={2}>
+  <Card title="Horoscope charts" icon="chart-pie" href="/features/horoscope">
+    Generate the natal chart that feeds into the Dasa calculation.
+  </Card>
+  <Card title="API reference: Calculate" icon="code" href="/api-reference/calculate">
+    Full reference for the EventsChart and VimshottariDasa endpoints.
+  </Card>
+</CardGroup>

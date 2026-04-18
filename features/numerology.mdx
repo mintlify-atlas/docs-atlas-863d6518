@@ -1,0 +1,151 @@
+---
+title: "Vedic Numerology: birth and destiny numbers"
+description: "VedAstro calculates birth and destiny numbers from any birth date using Mantra Shastra, with API access and name predictions via the Chaldean system."
+---
+
+VedAstro's Numerology module derives two core numbers from a person's date of birth — the Birth Number and the Destiny Number — using the Mantra Shastra system of Vedic numerology. These numbers are believed to reflect innate characteristics, life tendencies, and the extent to which a person realises their potential. All calculations are available via the public API and through the Numerology calculator at vedastro.org.
+
+## The two core numbers
+
+### Birth Number
+
+The Birth Number is derived from the day of birth only. It describes your ruling power, the structure of your body and constitution, your core character, and your personal desires.
+
+**Calculation:** Sum the digits of the birth day repeatedly until you reach a single digit (1–9).
+
+**Example:** Born on the 17th of any month.
+
+```
+17 → 1 + 7 = 8
+Birth Number = 8
+```
+
+The C# implementation in `Numerology.cs`:
+
+```csharp
+public static int BirthNumber(Time birthTime)
+{
+    var birthDate = birthTime.StdDate(); // returns day of month (1–31)
+
+    while (birthDate > 9)
+    {
+        birthDate = birthDate.ToString().Select(x => x - '0').Sum();
+    }
+
+    return birthDate;
+}
+```
+
+### Destiny Number
+
+The Destiny Number is derived from the full birth date: day, month, and year. It describes the events that will occur in your life, your relationships with others, and the extent to which you rise in life — your fate.
+
+**Calculation:** Sum all individual digits of the full date (DD/MM/YYYY) repeatedly until you reach a single digit.
+
+**Example:** Born on 17 October 1931 (17/10/1931).
+
+```
+1 + 7 + 1 + 0 + 1 + 9 + 3 + 1 = 23
+2 + 3 = 5
+Destiny Number = 5
+```
+
+The C# implementation in `Numerology.cs`:
+
+```csharp
+public static int DestinyNumber(Time birthTime)
+{
+    // Combine date as string without separators: "17101931"
+    var combinedNumberText = birthTime.StdDateMonthYearText.Replace("/", "");
+
+    var destinyNumber = combinedNumberText.Select(x => x - '0').Sum();
+
+    while (destinyNumber > 9)
+    {
+        destinyNumber = destinyNumber.ToString().Select(x => x - '0').Sum();
+    }
+
+    return destinyNumber;
+}
+```
+
+## What the numbers mean
+
+| Number | Planetary ruler | Core theme |
+|---|---|---|
+| 1 | Sun | Leadership, individuality, willpower |
+| 2 | Moon | Sensitivity, adaptability, cooperation |
+| 3 | Jupiter | Wisdom, creativity, expansion |
+| 4 | Rahu | Practicality, discipline, unconventional paths |
+| 5 | Mercury | Communication, travel, versatility |
+| 6 | Venus | Harmony, beauty, material comfort |
+| 7 | Ketu | Introspection, spirituality, seclusion |
+| 8 | Saturn | Effort, authority, karmic lessons |
+| 9 | Mars | Energy, ambition, completion |
+
+Each number is associated with a planetary ruler from the Navagraha (nine planets). The Mantra Shastra system links the numeric vibration to the planet's natural significations and interprets the number in the context of a person's life arc.
+
+## Name Number (Chaldean system)
+
+VedAstro also calculates a **Name Number** from the spelling of a person's name using the Chaldean alphabet system. Letter values are summed, and the total is matched against a library of predictions drawn from the Mantra Sutras. Unlike the Birth and Destiny Numbers, the Name Number is not reduced to a single digit — the full total (e.g., 19, 28, 37) carries distinct predictions.
+
+Name Numbers account for initials differently: a single initial letter uses an enhanced value (for example, K = 20, L = 30, R = 200) to reflect how an initial sounds when pronounced alone.
+
+## API examples
+
+### Birth Number
+
+```bash
+GET https://api.vedastro.org/api/Calculate/BirthNumber/Location/Singapore/Time/00:00/17/10/1931/+08:00
+```
+
+Response:
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "BirthNumber": 8
+  }
+}
+```
+
+### Destiny Number
+
+```bash
+GET https://api.vedastro.org/api/Calculate/DestinyNumber/Location/Singapore/Time/00:00/17/10/1931/+08:00
+```
+
+Response:
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "DestinyNumber": 5
+  }
+}
+```
+
+### Name Number
+
+```bash
+GET https://api.vedastro.org/api/Calculate/NameNumber/Name/Albert%20Einstein
+```
+
+The location and time parameters are not required for the Name Number, as it depends only on the spelling.
+
+<Tip>
+The **Numerology Calculator** at [vedastro.org](https://vedastro.org) shows your Birth Number, Destiny Number, and Name Number together, along with their Mantra Shastra predictions for finance, romance, education, and health — each scored out of 100.
+</Tip>
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Horoscope charts" icon="chart-pie" href="/features/horoscope">
+    Combine numerology with your full Vedic birth chart for a richer reading.
+  </Card>
+  <Card title="AI Astrologer" icon="robot" href="/features/ai-astrologer">
+    Ask the AI Astrologer to interpret your numbers in the context of your horoscope.
+  </Card>
+</CardGroup>

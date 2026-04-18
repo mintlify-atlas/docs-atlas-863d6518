@@ -1,0 +1,195 @@
+---
+title: "Calculate endpoint — VedAstro REST API"
+description: "Invoke any of 200+ Vedic astrology calculators via a single HTTP GET endpoint, passing all parameters as URL path segments in a consistent format."
+keywords: ["vedastro api", "calculate endpoint", "vedic astrology calculator", "rest api", "planet sign", "horoscope api"]
+---
+
+The `Calculate` endpoint is the primary entry point for the VedAstro REST API. It exposes over 200 Vedic astrology calculators — from finding a planet's zodiac sign to generating full horoscope charts — through a single, consistent HTTP GET request. Parameters are passed as path segments directly in the URL rather than as query strings, making every call easy to read, share, and cache.
+
+## Endpoint
+
+```
+GET https://api.vedastro.org/api/Calculate/{calculatorName}/{*paramSegments}
+```
+
+The `calculatorName` segment names the method to invoke. Everything after it is the parameter string, made up of alternating key/value path segments. The exact segments required depend on the calculator; call `/api/ListAllCalls` to get the full, up-to-date list of calculators and their signatures.
+
+## URL pattern
+
+```
+/api/Calculate/{calculatorName}/PlanetName/{planet}/Location/{city}/Time/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}
+```
+
+A `Time` value always spans five segments — hour, day, month, year, and UTC offset — encoded separately in the path. A `Location` value is a single segment containing either a city name (URL-encoded if it contains spaces) or a latitude/longitude pair.
+
+You can request data for every planet at once by using `All` in place of a planet name:
+
+```
+/api/Calculate/PlanetSign/PlanetName/All/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+The server expands the `All` keyword internally and returns a keyed JSON object with one entry per planet.
+
+## Parameters
+
+<ParamField path="calculatorName" type="string" required>
+  Name of the calculator method to invoke, exactly as it appears in the source code (case-sensitive). Call `/api/ListAllCalls` to retrieve the full list of valid names.
+</ParamField>
+
+<ParamField path="PlanetName" type="string">
+  Name of the planet to calculate for. Accepted values: `Sun`, `Moon`, `Mars`, `Mercury`, `Jupiter`, `Venus`, `Saturn`, `Rahu`, `Ketu`. Use `All` to get results for all nine planets in a single call.
+</ParamField>
+
+<ParamField path="HouseName" type="string">
+  Astrological house. Accepted values: `House1` through `House12`. Use `All` to get results for all twelve houses in a single call.
+</ParamField>
+
+<ParamField path="Location" type="string">
+  Place of birth or query location. Pass a city name (e.g., `Singapore`, `London`) or a decimal latitude/longitude pair (e.g., `1.3521,103.8198`). URL-encode spaces as `%20`.
+</ParamField>
+
+<ParamField path="Time" type="string">
+  Date and time in the format `HH:MM/DD/MM/YYYY/±HH:MM`. This always occupies five path segments. Example: `00:00/01/01/2000/+08:00` for midnight on 1 January 2000 at UTC+8.
+</ParamField>
+
+<ParamField path="Ayanamsa" type="string">
+  Optional. Override the default Lahiri ayanamsa. Example: `Ayanamsa/RAMAN`. This segment can appear anywhere in the parameter string and is stripped before the remaining parameters are parsed.
+</ParamField>
+
+## Response format
+
+Most calculators return a JSON envelope.
+
+<ResponseField name="Status" type="string" required>
+  `"Pass"` if the calculation succeeded, `"Fail"` if it did not.
+</ResponseField>
+
+<ResponseField name="Payload" type="any" required>
+  The result of the calculation. The type depends on the calculator — it may be a string, number, boolean, object, or array. See the example responses below.
+</ResponseField>
+
+## Special response types
+
+A small number of calculators return raw file data instead of the JSON envelope.
+
+| Calculator | Content-Type |
+|---|---|
+| `SkyChart` | `image/svg+xml` |
+| `SouthIndianChart` | `image/svg+xml` |
+| `NorthIndianChart` | `image/svg+xml` |
+| `GenerateTimeListCSV` | `text/csv` |
+
+Do not attempt to parse these responses as JSON — they are raw binary/text streams.
+
+## Examples
+
+**Get the zodiac sign of the Sun**
+
+```bash
+GET https://api.vedastro.org/api/Calculate/PlanetSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "Name": "Sagittarius"
+  }
+}
+```
+
+**Get sunrise time**
+
+```bash
+GET https://api.vedastro.org/api/Calculate/SunriseTime/Location/London/Time/09:00/25/12/2023/+00:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "08:04"
+}
+```
+
+**Get all planet data in one call**
+
+```bash
+GET https://api.vedastro.org/api/Calculate/AllPlanetData/PlanetName/Sun/Location/Singapore/Time/00:00/24/04/2024/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "PlanetName": "Sun",
+    "PlanetSign": { "Name": "Aries" },
+    "PlanetHouse": { "Value": "House1" },
+    "PlanetDegree": 10.42
+  }
+}
+```
+
+**Get planet signs for all planets at once**
+
+```bash
+GET https://api.vedastro.org/api/Calculate/PlanetSign/PlanetName/All/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "Sun": { "Name": "Sagittarius" },
+    "Moon": { "Name": "Gemini" },
+    "Mars": { "Name": "Aquarius" }
+  }
+}
+```
+
+**List all available calculator names**
+
+```bash
+GET https://api.vedastro.org/api/ListAllCalls
+```
+
+```json
+[
+  {
+    "Name": "PlanetSign",
+    "Signature": "ZodiacSign PlanetSign(Time time, PlanetName planetName)",
+    "Description": "Returns the zodiac sign a planet occupies at the given time."
+  }
+]
+```
+
+## Error handling
+
+When a calculation fails, the API returns HTTP 200 with `"Status": "Fail"` and a description of the error in `Payload`.
+
+```json
+{
+  "Status": "Fail",
+  "Payload": "Error when parsing the params you gave sweetheart! Try to regenerate latest URL from vedastro.org/APIBuilder"
+}
+```
+
+<Warning>
+  The `calculatorName` is case-sensitive and must match the method name exactly. If the name is wrong or the URL is malformed, the catch-all route returns a `"Fail"` status with a hint to use the API Builder at `vedastro.org/APIBuilder.html`.
+</Warning>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="List all calculators" icon="list" href="https://api.vedastro.org/api/ListAllCalls">
+    Fetch the live list of every available calculator name and its parameter signature.
+  </Card>
+  <Card title="URL structure guide" icon="link" href="/api-guide/overview">
+    Detailed explanation of the path-segment URL convention and parameter types.
+  </Card>
+  <Card title="Sky Chart" icon="star" href="/api-reference/sky-chart">
+    SVG sky chart calculator — one of the raw-response endpoints.
+  </Card>
+  <Card title="Making API calls" icon="code" href="/api-guide/making-calls">
+    End-to-end examples in JavaScript, Python, and curl.
+  </Card>
+</CardGroup>

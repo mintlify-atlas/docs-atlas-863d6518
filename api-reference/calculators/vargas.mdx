@@ -1,0 +1,214 @@
+---
+title: "Varga (divisional chart) calculators"
+description: "VedAstro's Varga calculators return divisional chart signs from D1 through D30, revealing natal dimensions covering wealth, marriage, career, and parents."
+keywords: ["vedastro varga calculator", "navamsa api", "drekkana", "divisional chart", "d9 api", "vedic astrology vargas", "saptamsa dwadasamsa"]
+---
+
+Vargas, also called divisional charts or subtle divisions, are one of the most powerful analytical tools in Vedic astrology. Each of the 12 zodiac signs (30° each) is subdivided into smaller arcs, and each arc maps to a specific sign in the Varga chart. Because the Ascendant and planets move through these smaller arcs rapidly, Varga charts reveal chart dimensions that would otherwise be indistinguishable — separating twins, or distinguishing whether a Gemini Sun is in a Leo or Cancer Hora. VedAstro's Varga calculators expose individual planet Varga signs and aggregate planet data that includes all major Varga positions in one call.
+
+## URL pattern
+
+```
+GET https://api.vedastro.org/api/Calculate/{calculatorName}/PlanetName/{planet}/Location/{location}/Time/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}
+```
+
+## Parameters
+
+<ParamField path="calculatorName" type="string" required>
+  The Varga calculator name. Use the planet-specific calculator names listed below (e.g. `PlanetNavamsaSign`, `PlanetDrekkanaSign`) or use `AllPlanetData` to retrieve all Varga positions at once.
+</ParamField>
+
+<ParamField path="PlanetName" type="string" required>
+  The planet to calculate for. Accepted values: `Sun`, `Moon`, `Mars`, `Mercury`, `Jupiter`, `Venus`, `Saturn`, `Rahu`, `Ketu`. Use `All` to get Varga signs for all planets in one response.
+</ParamField>
+
+<ParamField path="Location" type="string" required>
+  Birth location. Accepts a city name (e.g. `Singapore`) or a decimal lat/lon pair.
+</ParamField>
+
+<ParamField path="Time" type="string" required>
+  Birth date and time in the format `HH:MM/DD/MM/YYYY/±HH:MM` across five path segments.
+</ParamField>
+
+---
+
+## The Varga system
+
+The `VargasCoreCalculator` method in `Vargas.cs:52` is the underlying engine for all divisional chart calculations. It takes a natal (D1) zodiac sign, a precomputed lookup table for the specific Varga type, and the division number. The lookup table maps each of the 12 natal signs to a set of degree ranges, each range mapping to a Varga sign. This approach — encoding the classical texts' Varga rules as static tables — allows fast, accurate computation for any division.
+
+The most important Vargas in classical Parashara astrology are:
+
+| Varga | Division | Governs |
+|---|---|---|
+| D1 (Rasi) | 1 (no division) | The primary natal chart; all general life matters |
+| D2 (Hora) | 2 (halves of 15°) | Wealth, financial assets, prosperity |
+| D3 (Drekkana) | 3 (thirds of 10°) | Siblings, courage, adventurousness |
+| D7 (Saptamsa) | 7 (sevenths of ~4°17') | Children, progeny, creative expression |
+| D9 (Navamsa) | 9 (ninths of ~3°20') | Marriage, spouse, dharma; the most important Varga after D1 |
+| D10 (Dasamsa) | 10 (tenths of 3°) | Career, profession, public life |
+| D12 (Dwadasamsa) | 12 (twelfths of 2°30') | Parents, lineage, ancestral karma |
+| D30 (Trimsamsa) | 30 (thirtiths of 1°) | Misfortunes, health vulnerabilities, hidden enemies |
+
+<Note>
+  The D9 Navamsa chart is the single most important Varga in Vedic astrology. It refines the interpretation of the natal chart, reveals the nature of the spouse, and indicates the soul's dharmic direction. Planets that are debilitated in D1 but exalted in D9 (called Neecha Bhanga) gain significant strength.
+</Note>
+
+---
+
+## Varga calculators
+
+### `PlanetHoraSign` (D2)
+
+Returns the Hora sign for a planet. In the Hora division, each sign is split into two halves of 15°: the first half of odd signs (Aries, Gemini…) maps to Leo; the second half maps to Cancer. The pattern reverses for even signs. The Hora chart governs wealth potential.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/PlanetHoraSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "Leo"
+}
+```
+
+---
+
+### `PlanetDrekkanaSign` (D3)
+
+Returns the Drekkana sign for a planet. Each sign is divided into three 10° sections. The first section of any sign maps to the sign itself; the second maps to the 5th sign from it; the third maps to the 9th sign. Drekkana analysis is used for sibling matters and personal courage.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/PlanetDrekkanaSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "Libra"
+}
+```
+
+---
+
+### `PlanetNavamsaSign` (D9)
+
+Returns the Navamsa sign for a planet. Each sign is split into nine equal parts of 3°20'. The Navamsa sequence begins from Aries for fire signs, Cancer for earth signs, Libra for air signs, and Capricorn for water signs. The Navamsa is used for marriage compatibility, spouse characteristics, and refining the natal chart's overall promise.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/PlanetNavamsaSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "Aquarius"
+}
+```
+
+---
+
+### `PlanetSaptamsaSign` (D7)
+
+Returns the Saptamsa sign for a planet, governing matters of children and progeny. Each sign is divided into seven parts; the sequence for odd signs begins from the sign itself, and for even signs from the 7th sign.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/PlanetSaptamsaSign/PlanetName/Moon/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "Virgo"
+}
+```
+
+---
+
+### `PlanetDwadasamsaSign` (D12)
+
+Returns the Dwadasamsa sign for a planet, used for analysis of parents and ancestral matters. Each sign is divided into 12 parts of 2°30', with the sequence beginning from the sign itself.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/PlanetDwadasamsaSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "Scorpio"
+}
+```
+
+---
+
+### `PlanetThrimsamsaSign` (D30)
+
+Returns the Trimsamsa sign for a planet, which is used to assess health vulnerabilities, adversities, and the nature of misfortunes. This Varga has an irregular rule: the 30° arc of each sign is divided unevenly among five planets (Mars, Saturn, Jupiter, Mercury, Venus), with each segment mapping to its ruling planet's own sign.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/PlanetThrimsamsaSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "Sagittarius"
+}
+```
+
+---
+
+## All Varga positions in one call
+
+<Tip>
+  Use `AllPlanetData` to retrieve every Varga position for a planet in a single API call instead of making separate requests for each Varga. The response includes `Drekkana`, `Navamsa`, `Saptamsa`, `Dwadasamsa`, and `Thrimsamsa` fields alongside all other planetary data.
+</Tip>
+
+```bash
+GET https://api.vedastro.org/api/Calculate/AllPlanetData/PlanetName/Sun/Location/Singapore/Time/00:00/24/04/2024/+08:00
+```
+
+The response `Payload` object includes these Varga fields:
+
+| Field | Varga | Description |
+|---|---|---|
+| `PlanetHoraSign` | D2 | Hora sign for wealth analysis |
+| `Drekkana` | D3 | Drekkana sign for sibling and courage analysis |
+| `Saptamsa` | D7 | Saptamsa sign for children |
+| `Navamsa` | D9 | Navamsa sign for marriage and dharma |
+| `Dwadasamsa` | D12 | Dwadasamsa sign for parents |
+| `Thrimsamsa` | D30 | Trimsamsa sign for misfortunes |
+
+---
+
+## Shadvarga and Saptavarga strength
+
+VedAstro also computes aggregate Varga strength scores that measure how well-placed a planet is across multiple divisional charts simultaneously.
+
+| Field in AllPlanetData | Description |
+|---|---|
+| `ShadvargaBala` | Strength score across 6 Vargas: D1, D2, D3, D9, D12, D30. |
+| `SaptavargajaBala` | Strength score across 7 Vargas: D1, D2, D3, D7, D9, D12, D30. |
+| `IsPlanetStrongInShadvarga` | `"True"` if the planet has sufficient strength in Shadvarga analysis. |
+
+These composite scores are used in Shadbala computation and in judging the overall dignity of a planet across the chart's full dimensional structure.
+
+---
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Planet calculators" icon="star" href="/api-reference/calculators/planets">
+    Natal chart positions, Shadbala strength, and aspects.
+  </Card>
+  <Card title="House calculators" icon="house" href="/api-reference/calculators/houses">
+    Zodiac sign per house, house lords, and Kendra groupings.
+  </Card>
+  <Card title="Ashtakavarga" icon="grid-2" href="/api-reference/calculators/ashtakavarga">
+    Benefic point charts for transit and natal strength.
+  </Card>
+  <Card title="Calculate endpoint" icon="bolt" href="/api-reference/calculate">
+    Full URL pattern, parameter types, and response envelope.
+  </Card>
+</CardGroup>

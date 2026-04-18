@@ -1,0 +1,179 @@
+---
+title: "Ashtakavarga calculators — benefic point charts"
+description: "VedAstro's Ashtakavarga calculators compute Prastaraka benefic point tables and Sarvashtakavarga totals for transit and natal planetary strength analysis."
+keywords: ["ashtakavarga api", "vedastro ashtakavarga", "prastaraka", "sarvashtakavarga", "bhinnashtaka", "benefic points", "vedic astrology transit strength"]
+---
+
+Ashtakavarga is a systematic Vedic method for quantifying the benefic strength of each zodiac sign from the perspective of each planet. The name means "eight-fold division" — eight contributors (the seven classical planets plus the Ascendant) each cast benefic points across the 12 signs. These points are tallied per planet to produce individual Prastaraka charts (Bhinnashtakavarga) and then summed across all planets to produce the Sarvashtakavarga, a single chart showing the total benefic strength of each sign in the horoscope. VedAstro's Ashtakavarga calculators expose both levels of analysis via the `Calculate` endpoint.
+
+## URL pattern
+
+```
+GET https://api.vedastro.org/api/Calculate/{calculatorName}/PlanetName/{planet}/Location/{location}/Time/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}
+```
+
+## Parameters
+
+<ParamField path="calculatorName" type="string" required>
+  Name of the Ashtakavarga calculator: `PlanetPrastaraka` or `SarvashtakavargaChart`.
+</ParamField>
+
+<ParamField path="PlanetName" type="string">
+  Required for `PlanetPrastaraka`. Accepted values: `Sun`, `Moon`, `Mars`, `Mercury`, `Jupiter`, `Venus`, `Saturn`. Rahu and Ketu are not supported in Ashtakavarga calculation.
+</ParamField>
+
+<ParamField path="Location" type="string" required>
+  Birth location. Accepts a city name or a decimal lat/lon pair.
+</ParamField>
+
+<ParamField path="Time" type="string" required>
+  Birth date and time as `HH:MM/DD/MM/YYYY/±HH:MM` in five path segments.
+</ParamField>
+
+---
+
+## How Ashtakavarga works
+
+Each of the eight contributors — Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, and the Ascendant — casts benefic points into specific signs based on its own natal sign position. For each contributor, certain houses counted from its natal sign are considered beneficial. A sign receives a `1` (benefic point, called a bindu) if a contributor favors it, and a `0` otherwise.
+
+The 12-element row for each contributor is called its **Prastaraka**. Summing the Prastarakas for all seven planet contributors (and optionally the Ascendant) produces the **Sarvashtakavarga** row — a single number per sign ranging roughly from 18 to 56, with higher values indicating a stronger, more auspicious sign.
+
+<Tip>
+  The Sarvashtakavarga total for a sign is the sum of the seven individual planet Prastarakas (plus the Ascendant row). Signs with a total of 30 or more bindus are considered strong for planetary transits; signs with fewer than 25 bindus are considered weak.
+</Tip>
+
+---
+
+## Default benefic house patterns
+
+VedAstro uses a standard shortcut table (from `Ashtakavarga.cs:16`) encoding the default benefic house counts for each contributor, measured from that contributor's natal sign. These counts represent the number of signs from the start of each group that receive a bindu.
+
+| Contributor | Pattern (Aries through Pisces) |
+|---|---|
+| Sun | 3, 3, 3, 3, 2, 3, 4, 5, 3, 5, 7, 2 |
+| Moon | 2, 3, 5, 2, 2, 5, 2, 2, 2, 3, 7, 1 |
+| Mars | 4, 5, 3, 4, 3, 3, 4, 4, 4, 6, 7, 2 |
+| Mercury | 3, 1, 5, 2, 6, 6, 1, 2, 5, 5, 7, 3 |
+| Jupiter | 2, 1, 1, 2, 3, 4, 2, 4, 2, 4, 7, 4 |
+| Venus | 2, 3, 3, 3, 4, 4, 2, 3, 4, 3, 6, 3 |
+| Saturn | 3, 2, 4, 4, 4, 3, 3, 4, 4, 4, 6, 1 |
+| Ascendant | 5, 3, 5, 5, 2, 6, 1, 2, 2, 6, 7, 1 |
+
+The table is rotated at runtime based on each contributor's actual natal sign, so the result reflects the specific horoscope rather than a generic template.
+
+---
+
+## Ashtakavarga calculators
+
+### `PlanetPrastaraka`
+
+Returns the Prastaraka (scattered benefic point table) for a single planet. Each row in the result represents one of the eight contributors; each column represents a zodiac sign. A value of `1` means that contributor grants a benefic point in that sign; `0` means it does not.
+
+This is the Bhinnashtakavarga view — the individual planet's Ashtakavarga before the contributions are summed.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/PlanetPrastaraka/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "Sun": {
+      "Aries": 1, "Taurus": 0, "Gemini": 1, "Cancer": 0,
+      "Leo": 1, "Virgo": 0, "Libra": 0, "Scorpio": 1,
+      "Sagittarius": 1, "Capricorn": 0, "Aquarius": 1, "Pisces": 0
+    },
+    "Moon": {
+      "Aries": 0, "Taurus": 1, "Gemini": 0, "Cancer": 1,
+      "Leo": 0, "Virgo": 1, "Libra": 0, "Scorpio": 0,
+      "Sagittarius": 1, "Capricorn": 0, "Aquarius": 1, "Pisces": 1
+    },
+    "Mars":      { "...": "12 sign entries" },
+    "Mercury":   { "...": "12 sign entries" },
+    "Jupiter":   { "...": "12 sign entries" },
+    "Venus":     { "...": "12 sign entries" },
+    "Saturn":    { "...": "12 sign entries" },
+    "Ascendant": { "...": "12 sign entries" }
+  }
+}
+```
+
+<ResponseField name="Payload" type="object">
+  A map of contributor names to their Prastaraka rows.
+  <Expandable title="Row structure">
+    <ResponseField name="{ContributorName}" type="object">
+      A map of the 12 zodiac sign names to their bindu values. Each value is `0` (malefic) or `1` (benefic) for this contributor relative to the queried planet.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### `SarvashtakavargaChart`
+
+Returns the combined Sarvashtakavarga chart: the total benefic point count per zodiac sign across all contributors. The result is a single row with one number per sign.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/SarvashtakavargaChart/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "Aries":       28,
+    "Taurus":      32,
+    "Gemini":      35,
+    "Cancer":      29,
+    "Leo":         38,
+    "Virgo":       31,
+    "Libra":       27,
+    "Scorpio":     34,
+    "Sagittarius": 30,
+    "Capricorn":   33,
+    "Aquarius":    42,
+    "Pisces":      25
+  }
+}
+```
+
+<ResponseField name="Payload" type="object">
+  A map of the 12 zodiac sign names to their total Sarvashtakavarga bindu count (integer, typically 18–56).
+</ResponseField>
+
+---
+
+## Interpreting Ashtakavarga
+
+Ashtakavarga is most commonly applied to **transit analysis**. When a planet transits a sign, the Sarvashtakavarga score of that sign indicates the strength of the transit. Higher scores mean more auspicious results; lower scores mean more difficult ones.
+
+The Prastaraka (individual planet chart) provides a more specific layer of analysis: when a planet transits a sign in which its own Prastaraka score is high (many contributing planets placed beneficially), that planet's transiting results are enhanced for the matters it signifies.
+
+**Key thresholds** for Sarvashtakavarga interpretation:
+
+| Score range | Interpretation |
+|---|---|
+| 40–56 | Highly auspicious; strong transits through this sign |
+| 30–39 | Moderately auspicious |
+| 25–29 | Mixed results |
+| Below 25 | Difficult transits; minimal positive results |
+
+---
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Planet calculators" icon="star" href="/api-reference/calculators/planets">
+    Planetary positions, Shadbala strength, and aspects.
+  </Card>
+  <Card title="Varga calculators" icon="table-cells" href="/api-reference/calculators/vargas">
+    Divisional chart positions across D1 through D30.
+  </Card>
+  <Card title="House calculators" icon="house" href="/api-reference/calculators/houses">
+    Zodiac sign per house, house lords, and house groupings.
+  </Card>
+  <Card title="Calculate endpoint" icon="bolt" href="/api-reference/calculate">
+    Full URL pattern and parameter reference.
+  </Card>
+</CardGroup>

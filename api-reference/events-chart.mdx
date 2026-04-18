@@ -1,0 +1,153 @@
+---
+title: "Events Chart API — life prediction SVG chart"
+description: "Generate the VedAstro life prediction chart as an SVG showing Dasa, Bhukti, and Antaram periods colour-coded by benefic and malefic nature."
+keywords: ["events chart api", "life predictor", "dasa chart", "bhukti", "antaram", "svg chart", "vedic astrology prediction"]
+---
+
+The Events Chart is VedAstro's signature life prediction feature. It maps a person's entire life onto a visual SVG timeline divided into Dasa (major planetary period), Bhukti (sub-period), and Antaram (sub-sub-period) columns. Each cell is colour-coded — green for benefic influences, red for malefic — so you can see at a glance which periods in a person's life carry positive or challenging planetary energy. The Life Predictor page at [vedastro.org](https://vedastro.org) generates this chart using the same API endpoints described here.
+
+<Note>
+  The Events Chart is computationally intensive. The server generates it fresh (or retrieves a cached copy) and returns the SVG directly. Do not call this endpoint from a tight loop — build in appropriate wait time and use the caching behaviour described below.
+</Note>
+
+## Endpoints
+
+There are two variants of the Events Chart endpoint.
+
+| Variant | Route | Caching |
+|---|---|---|
+| Standard | `GET /api/EventsChart/{*settingsUrl}` | Cached per chart spec hash |
+| No-cache | `GET /api/EventsChartNoCache/{*settingsUrl}` | Always recomputes — for development only |
+
+Both return a raw SVG response (`Content-Type: image/svg+xml`). There is no JSON wrapper — the body is the SVG image directly.
+
+### Standard endpoint (recommended)
+
+```
+GET https://api.vedastro.org/api/EventsChart/{*settingsUrl}
+```
+
+The standard endpoint stores computed charts in Azure Blob Storage keyed by a hash of the chart specification. If the same spec is requested again — by anyone — the cached SVG is returned instantly. This makes repeated loads fast and reduces server load significantly.
+
+### No-cache endpoint
+
+```
+GET https://api.vedastro.org/api/EventsChartNoCache/{*settingsUrl}
+```
+
+Always recomputes the chart from scratch. Use this during development to verify changes to chart parameters without stale cache interfering.
+
+## Settings URL format
+
+The `settingsUrl` parameter is itself a slash-delimited path that encodes the chart specification. The required structure is:
+
+```
+PersonId/{personId}/StartTime/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}/EndTime/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}/ChartType/{chartType}
+```
+
+### Parameters
+
+<ParamField path="PersonId" type="string" required>
+  The unique ID of the person profile to generate the chart for. Create a profile first using the [Person API](/api-reference/person) if you do not already have an ID.
+</ParamField>
+
+<ParamField path="StartTime" type="string" required>
+  The beginning of the chart's time range, in five path segments: `HH:MM/DD/MM/YYYY/±HH:MM`. This is typically the person's birth date.
+</ParamField>
+
+<ParamField path="EndTime" type="string" required>
+  The end of the chart's time range, in five path segments: `HH:MM/DD/MM/YYYY/±HH:MM`. This is typically 80–100 years after the birth date for a full life chart.
+</ParamField>
+
+<ParamField path="ChartType" type="string" required>
+  Controls which events are rendered on the chart. Common value: `Rasi`. Refer to the API builder at `vedastro.org/APIBuilder.html` for the full list of supported chart types and event sets.
+</ParamField>
+
+<ParamField path="Ayanamsa" type="string">
+  Optional. Override the default ayanamsa. Example: `Ayanamsa/RAMAN`. Can be placed anywhere in the settings URL and is stripped before the remaining parameters are parsed.
+</ParamField>
+
+## Example
+
+**Generate a life chart from birth to age 80**
+
+```bash
+GET https://api.vedastro.org/api/EventsChart/PersonId/user123-Ravi-1985/StartTime/06:30/15/03/1985/+05:30/EndTime/06:30/15/03/2065/+05:30/ChartType/Rasi
+```
+
+The response body is a raw SVG document, not a JSON object. The `Content-Type` header will be `image/svg+xml`.
+
+**Embed the chart in a web page using an `<img>` tag**
+
+```html
+<img
+  src="https://api.vedastro.org/api/EventsChart/PersonId/user123-Ravi-1985/StartTime/06:30/15/03/1985/+05:30/EndTime/06:30/15/03/2065/+05:30/ChartType/Rasi"
+  alt="Life prediction chart for Ravi"
+  style="width: 100%;"
+/>
+```
+
+**Fetch and inject SVG inline with JavaScript**
+
+```javascript
+const url = "https://api.vedastro.org/api/EventsChart/PersonId/user123-Ravi-1985/StartTime/06:30/15/03/1985/+05:30/EndTime/06:30/15/03/2065/+05:30/ChartType/Rasi";
+
+const response = await fetch(url);
+const svgText = await response.text();
+
+document.getElementById("chart-container").innerHTML = svgText;
+```
+
+## Saved chart list
+
+You can retrieve a list of previously cached chart names for a person:
+
+```
+GET https://api.vedastro.org/api/SavedChartNameList/{personId}
+```
+
+This returns a JSON array of chart metadata objects. Each entry describes a chart that is already in the cache and can be retrieved instantly without recomputation.
+
+## Send chart by email
+
+To deliver a chart directly to an email address, use the POST endpoint:
+
+```
+POST https://api.vedastro.org/api/SendEventsChart/Email/{email}
+```
+
+Send the chart specification as a JSON body. The server generates the SVG and emails it as an attachment — no caching is used for this variant.
+
+## Error handling
+
+Unlike the `Calculate` endpoint, the Events Chart endpoints do not return a JSON error envelope. On failure, the response body will be empty and the `Call-Status` response header will be set to `"Fail"`. Check this header when handling errors programmatically.
+
+```javascript
+const response = await fetch(chartUrl);
+const callStatus = response.headers.get("Call-Status");
+
+if (callStatus === "Fail") {
+  console.error("Chart generation failed");
+}
+```
+
+<Tip>
+  Use narrow date ranges during development and testing — a 10-year window generates much faster than a full 80-year life chart. Once you have confirmed the parameters are correct, expand the range to cover the full lifespan.
+</Tip>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Life Predictor feature" icon="chart-line" href="/features/life-predictor">
+    Try the Events Chart interactively through the Life Predictor page on vedastro.org.
+  </Card>
+  <Card title="Person API" icon="user" href="/api-reference/person">
+    Create the person profile needed before generating a chart.
+  </Card>
+  <Card title="Sky Chart" icon="star" href="/api-reference/sky-chart">
+    Generate a real-time SVG view of planetary positions in the sky.
+  </Card>
+  <Card title="Calculate endpoint" icon="calculator" href="/api-reference/calculate">
+    Run individual Dasa and Bhukti calculators directly for raw timing data.
+  </Card>
+</CardGroup>

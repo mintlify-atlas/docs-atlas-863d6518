@@ -1,97 +1,87 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "VedAstro: Open-Source Vedic Astrology Platform"
+description: "VedAstro makes ancient Vedic Astrology accessible to everyone — with a free web app, AI astrologer, 200+ API calculators, and an open-source .NET library."
 ---
 
-## Setting up
+VedAstro is a free, open-source platform that brings Vedic Astrology to developers, researchers, and anyone curious about their cosmic blueprint. Whether you want to explore your horoscope on the web, integrate astrology data into your app via REST API, or build on the core .NET library, VedAstro gives you the tools to do it.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Make your first API call and get planetary data in under 5 minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Core Features" icon="star" href="/features/horoscope">
+    Explore horoscopes, life prediction, marriage matching, muhurtha, numerology, and AI chat.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="API Reference" icon="code" href="/api-reference/calculate">
+    Full reference for all 200+ calculators accessible via the public REST API.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Developer Guide" icon="book" href="/developer/library">
+    Use the VedAstro NuGet library directly in your .NET or Python project.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What you can do with VedAstro
 
-Everything you need to create world-class documentation.
+<CardGroup cols={3}>
+  <Card title="Horoscope Charts" icon="chart-pie" href="/features/horoscope">
+    Generate South or North Indian rasi charts as SVG via API or the web app.
+  </Card>
+  <Card title="Life Predictor" icon="timeline" href="/features/life-predictor">
+    Algorithmic Vimshottari Dasa life chart with Bhukti, Antaram, and Sukshma sub-periods.
+  </Card>
+  <Card title="Match Checker" icon="heart" href="/features/match-checker">
+    Ashta Koota marriage compatibility scoring with full Kuta breakdown.
+  </Card>
+  <Card title="Muhurtha Timing" icon="clock" href="/features/muhurtha">
+    Find auspicious times for any activity using Pancha Pakshi and transit analysis.
+  </Card>
+  <Card title="Numerology" icon="hashtag" href="/features/numerology">
+    Birth Number and Destiny Number calculations based on Mantra Shastra.
+  </Card>
+  <Card title="AI Astrologer" icon="robot" href="/features/ai-astrologer">
+    Chat with the world's first open-source Vedic AI astrologer, powered by Azure OpenAI.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Get started
 
-## Need inspiration?
+<Steps>
+  <Step title="Try the web app">
+    Visit [vedastro.org](https://vedastro.org) to explore your horoscope, run life predictions, and chat with the AI astrologer — no signup required for most features.
+  </Step>
+  <Step title="Make your first API call">
+    The public API requires no authentication for basic calls. Fetch planetary data by passing a date, time, and location directly in the URL.
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    ```bash
+    curl "https://api.vedastro.org/api/Calculate/PlanetSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00"
+    ```
+  </Step>
+  <Step title="Install the library (optional)">
+    For deeper integration, install the VedAstro NuGet package in your .NET project and call calculators directly — no network required.
+
+    ```bash
+    dotnet add package VedAstro.Library
+    ```
+  </Step>
+  <Step title="Self-host with Docker">
+    Run the full API server on your own infrastructure using the official Docker image.
+
+    ```bash
+    docker pull vedastro/api
+    docker run -p 7071:7071 vedastro/api
+    ```
+  </Step>
+</Steps>
+
+## Open source and free forever
+
+VedAstro is a non-profit project inspired by the tradition of Sage Parashara, who taught astrology freely to all. The entire codebase — website, API, and library — is MIT-licensed and available on GitHub. Contributions, bug reports, and feedback are always welcome.
+
+<CardGroup cols={2}>
+  <Card title="Architecture overview" icon="sitemap" href="/architecture">
+    Understand how the website, API, and library fit together.
+  </Card>
+  <Card title="Using the API" icon="plug" href="/api-guide/overview">
+    Learn the URL structure, rate limits, and response format for the public API.
+  </Card>
+</CardGroup>

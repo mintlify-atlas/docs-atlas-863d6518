@@ -1,0 +1,130 @@
+---
+title: "VedAstro architecture: website, API, and library"
+description: "How VedAstro's three tiers work together: a Blazor WebAssembly site, an Azure Functions API, and a .NET library powered by Swiss Ephemeris."
+keywords: ["architecture", "blazor", "azure functions", "swiss ephemeris", "vedastro library", "API"]
+---
+
+VedAstro is structured as three independent but connected tiers: a website, an API server, and a core calculation library. Understanding how they relate helps you decide which layer to interact with, and what to expect when building on top of the platform.
+
+## System overview
+
+```
+User
+  │
+  ▼
+Website (Blazor WebAssembly)         — vedastro.org
+  │   Hosted on Azure Static Web Apps
+  │
+  │  HTTP (XML / JSON)
+  ▼
+API Server (Azure Functions)         — api.vedastro.org
+  │   HTTP-triggered, serverless
+  │
+  │  Direct method calls
+  ▼
+VedAstro.Library (.NET 7)            — NuGet package
+  │
+  │  SwissEphNet bindings
+  ▼
+Swiss Ephemeris                      — high-precision astronomy
+```
+
+Each tier can also be used in isolation. A developer can import `VedAstro.Library` into a .NET project without touching the website or API. A JavaScript application can call the public API without knowing anything about Blazor. The Docker image packages the API and library together for self-hosted deployments.
+
+## The website
+
+The website at [vedastro.org](https://vedastro.org) is a Blazor WebAssembly (WASM) application hosted on Azure Static Web Apps. It runs entirely in the browser after initial load, with the application code delivered as a static bundle.
+
+All user-facing features — horoscope charts, life prediction, marriage compatibility, muhurtha timing, numerology, and the AI Astrologer — are implemented as Blazor components. When a user triggers a calculation, the website sends an HTTP request to the API server and renders the XML or JSON response.
+
+<Note>
+  Astrological calculations are intentionally kept server-side rather than running in the browser via WebAssembly. Full event prediction calculations require approximately 1 GB of RAM and 30% CPU on a server-class Intel Xeon with parallel processing. Running these workloads in a browser, particularly on mobile, would be impractical. Lightweight lookups such as the Planet Info Box are an exception and do execute client-side.
+</Note>
+
+## The API server
+
+The API is implemented as a set of Azure Functions (HTTP-triggered, anonymous authorization) and is publicly accessible at `api.vedastro.org`. A beta endpoint at `beta.api.vedastro.org` tracks the latest in-development builds.
+
+| Endpoint | Purpose |
+|---|---|
+| `api.vedastro.org` | Stable production API |
+| `beta.api.vedastro.org` | Latest builds, may contain breaking changes |
+
+The main entry point is the `Calculate` function in `OpenAPI.cs`, which accepts a URL in the following format:
+
+```
+/api/Calculate/{calculatorName}/{parameterName}/{value}/...
+```
+
+The function resolves the calculator name to a method on the `Calculate` static class in `VedAstro.Library`, parses each URL segment into a typed parameter (time, planet name, location, and so on), and invokes the method via reflection. The result is serialised as JSON and wrapped in a `{"Status": "Pass", "Payload": {...}}` envelope.
+
+Special cases like SVG chart calculators (`SkyChart`, `SouthIndianChart`, `NorthIndianChart`) bypass the JSON envelope and return the SVG bytes directly with the appropriate content type.
+
+## The library
+
+`VedAstro.Library` is the calculation engine at the core of VedAstro. It is published as a NuGet package and is the only tier that performs actual astrological computation.
+
+The library depends on [SwissEphNet](https://github.com/ygrenier/SwissEphNet), a .NET port of the Swiss Ephemeris, for all planetary longitude and position calculations. Swiss Ephemeris is widely considered the most accurate publicly available ephemeris for Jyotish software.
+
+### Event prediction system
+
+The library's most complex subsystem is the event prediction engine, which powers the Life Predictor feature. The design is expressed as a formula:
+
+```
+event prediction = (data + logic) × time
+```
+
+This means an event is only generated when three things are present simultaneously: stored event metadata, a calculator method that checks whether the event is occurring, and a specific moment in time. The system works in two steps:
+
+**Step 1 — link data and logic**
+
+```
+EventDataList.xml      ──┐
+                          │
+EventNames (Enum)      ──┼──► Event Data (Instance)
+                          │
+EventCalculatorMethods ──┘
+```
+
+- `EventDataList.xml` stores static metadata about each event: its name, description, tags, and nature (benefic or malefic).
+- `EventNames` is a C# enum whose values match the XML entries, acting as the bridge between the data file and the code.
+- `EventCalculatorMethods` contains one static method per event. Each method takes a `Time` and optionally a `Person` and returns a boolean indicating whether the event is occurring at that moment. No astronomical calculation is done at this linking stage.
+
+**Step 2 — apply to a time range**
+
+```
+Event Data List  +  Time Range List
+                        │
+                        ▼
+                   Event List
+```
+
+The engine generates a list of time slices from the user-supplied start and end time. For each time slice, it calls the `IsOccuring` method on every event. Where the method returns `true`, an `Event` instance is created that combines the metadata with the specific time. The resulting event list is what drives the visual life prediction chart.
+
+To add a new prediction:
+
+1. Create a method in `EventCalculatorMethods.cs`
+2. Add the name to `EventNames.cs`
+3. Add the event details to `EventDataList.xml`
+
+### Domain routing
+
+Both the stable and beta API domains are routed through Azure CDN Rules Engine, which allows clean URLs without exposing the underlying Azure Function App URLs.
+
+```
+api.vedastro.org       → Azure CDN → stable API server
+beta.api.vedastro.org  → Azure CDN → beta API server
+vedastro.org           → Azure CDN → Azure Static Web Apps (Blob Storage)
+```
+
+TLS certificates for all domains are managed automatically via a Let's Encrypt ACME bot running as an Azure Function.
+
+## Choosing the right layer
+
+| Use case | Recommended layer |
+|---|---|
+| Exploring charts, life prediction, or AI astrologer | Website at vedastro.org |
+| Fetching planetary data from a web or mobile app | Public REST API |
+| Running calculations in a .NET or Python project | VedAstro.Library (NuGet / PyPI) |
+| Deploying a private or air-gapped instance | Docker image |
+| Contributing new prediction methods | Fork the GitHub repository and edit the library |

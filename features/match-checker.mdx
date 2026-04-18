@@ -1,0 +1,110 @@
+---
+title: "Marriage compatibility with Ashta Koota matching"
+description: "Score marriage compatibility with Ashta Koota's 8-factor Kuta system, totalling 36 points, and rank all saved person profiles by match strength."
+---
+
+VedAstro's Match Checker implements the classical Ashta Koota (eight-factor) Kuta compatibility system from Vedic Astrology. Given a person's profile, it calculates a Kuta score against every other saved person in the database, then returns a ranked list of compatible matches — sorted from highest to lowest compatibility.
+
+## What is Ashta Koota matching?
+
+Ashta Koota literally means "eight categories." In Vedic Astrology, marriage compatibility is assessed by comparing the natal Moon sign and nakshatra of the prospective bride and groom across eight distinct factors. Each factor is worth a fixed maximum number of points; the total across all eight is 36. A score above 18 is considered compatible; above 24 is considered good; 28 and above is considered excellent.
+
+| Kuta | Max points | What it measures |
+|---|---|---|
+| **Varna** | 1 | Spiritual compatibility and ego levels |
+| **Vashya** | 2 | Mutual attraction and influence over each other |
+| **Tara** | 3 | Birth star compatibility and health/longevity |
+| **Yoni** | 4 | Physical and sexual compatibility |
+| **Graha Maitri** | 5 | Mental compatibility and friendship between Moon sign lords |
+| **Gana** | 6 | Temperament compatibility (Deva, Manushya, or Rakshasa) |
+| **Bhakut** | 7 | Emotional and financial compatibility between the Moon signs |
+| **Nadi** | 8 | Physiological compatibility and genetic health |
+
+The Nadi score (8 points) is the most heavily weighted and relates to the biological/constitutional compatibility between partners. A Nadi mismatch is traditionally considered the most serious incompatibility.
+
+## How FindMatch works
+
+The `MatchAPI.FindMatch` endpoint looks up a person by their saved `personId`, then runs the full Ashta Koota calculation against every other person in the database:
+
+1. The input person's gender determines which role (male or female) they occupy in the calculation, so the gender-specific Kuta rules are always applied correctly.
+2. Each pairing produces a `MatchReport` with a `KutaScore` out of 36.
+3. The results are filtered to a minimum score of 18 (out of 36) — pairings below this threshold are excluded.
+4. The remaining matches are returned as a list of `PersonKutaScore` objects, sorted by descending score.
+
+## API call
+
+```bash
+GET https://api.vedastro.org/api/FindMatch/PersonId/{personId}
+```
+
+Replace `{personId}` with the ID of the saved person profile you want to match.
+
+### Example response
+
+```json
+{
+  "Status": "Pass",
+  "Payload": [
+    {
+      "Id": "abc123",
+      "Name": "Priya Sharma",
+      "Gender": "Female",
+      "Age": 28,
+      "KutaScore": 29
+    },
+    {
+      "Id": "def456",
+      "Name": "Ananya Patel",
+      "Gender": "Female",
+      "Age": 31,
+      "KutaScore": 24
+    }
+  ]
+}
+```
+
+The list is ordered by `KutaScore` descending — the highest-scoring (most compatible) match appears first. A score of 36 is the theoretical maximum; real-world scores above 28 are considered very auspicious.
+
+<Note>
+The FindMatch API requires a saved person profile. Create a profile at [vedastro.org](https://vedastro.org) with a name, birth date, birth time, and birth location. The `personId` is returned when you save the profile and is also visible in the URL on the Horoscope Calculator page.
+</Note>
+
+## Kuta scoring details
+
+<AccordionGroup>
+  <Accordion title="Varna (1 point)">
+    Compares the spiritual classification of each person's Moon sign. The four Varnas are Brahmin, Kshatriya, Vaishya, and Shudra. The male's Varna should be equal to or higher than the female's for a full point.
+  </Accordion>
+  <Accordion title="Vashya (2 points)">
+    Assesses the natural attraction and control each sign has over the other. Certain sign pairs have mutual Vashya; others have one-directional influence or none at all.
+  </Accordion>
+  <Accordion title="Tara (3 points)">
+    Counts the position of the male's birth nakshatra relative to the female's (and vice versa) across the 27 nakshatras. Positions 3, 5, and 7 from the birth star are inauspicious.
+  </Accordion>
+  <Accordion title="Yoni (4 points)">
+    Each nakshatra is assigned one of 14 animal symbols. Pairs of the same animal score full points; friendly animals score partial; enemy animals score zero.
+  </Accordion>
+  <Accordion title="Graha Maitri (5 points)">
+    Compares the lords of the Moon signs of both persons. Mutual friends score 5 points; one-sided friendship scores 4; neutral scores 3; enemies score 0 or 1.
+  </Accordion>
+  <Accordion title="Gana (6 points)">
+    Each nakshatra belongs to one of three Ganas: Deva (divine), Manushya (human), or Rakshasa (demonic). Same Gana pairings score full points; Deva–Manushya and certain cross-Gana pairings score partial.
+  </Accordion>
+  <Accordion title="Bhakut (7 points)">
+    Compares the relative positions of the two Moon signs. Certain inter-sign distances (6/8, 5/9, 12/2) are considered inauspicious and score zero.
+  </Accordion>
+  <Accordion title="Nadi (8 points)">
+    Each nakshatra belongs to one of three Nadis: Aadi (Vata), Madhya (Pitta), or Antya (Kapha). Same-Nadi pairings score zero (Nadi Dosha); different Nadis score the full 8 points.
+  </Accordion>
+</AccordionGroup>
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Horoscope charts" icon="chart-pie" href="/features/horoscope">
+    Generate the natal chart and planetary data used in Kuta calculations.
+  </Card>
+  <Card title="API reference: Match" icon="code" href="/api-reference/match">
+    Full API reference for the FindMatch and MatchReport endpoints.
+  </Card>
+</CardGroup>

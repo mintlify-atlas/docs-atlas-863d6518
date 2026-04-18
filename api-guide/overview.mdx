@@ -1,0 +1,115 @@
+---
+title: "VedAstro API overview and URL structure"
+description: "Explore the VedAstro public REST API with 200+ Vedic astrology calculators, covering base URLs, endpoints, parameter format, and response shape."
+keywords: ["vedastro api", "rest api", "vedic astrology api", "url structure", "calculators"]
+---
+
+The VedAstro API is a public REST API that exposes over 200 Vedic astrology calculators as simple HTTP GET calls. Every calculation — from finding a planet's zodiac sign to generating a full sky chart — is available through a single consistent URL pattern. This page covers the base URLs, available endpoints, how parameters are passed as path segments, and what the response envelope looks like.
+
+## Base URLs
+
+| Environment | Base URL |
+|-------------|----------|
+| Production  | `https://api.vedastro.org` |
+| Beta        | `https://beta.api.vedastro.org` |
+
+Use the production URL for live applications. The beta URL runs the latest development build and may include breaking changes.
+
+## Endpoints
+
+| Method | Route | Description |
+|--------|-------|-------------|
+| `GET` | `/api/Calculate/{calculatorName}/{...}` | Invoke any named calculator with URL-encoded parameters |
+| `GET` | `/api/ListAllCalls` | Returns a JSON list of every available calculator method and its expected parameters |
+| `GET` | `/api/AllCallsHash` | Returns a hash of the full calculator list — useful for cache invalidation |
+| `GET` | `/api/FindMatch/PersonId/{personId}` | Run a marriage compatibility check for the given person ID |
+| `GET` | `/api/Home` | The API home page |
+
+<Info>
+  Call `/api/ListAllCalls` to discover every available calculator name and its required parameter signature. The list is the authoritative source and is always up to date.
+</Info>
+
+## URL parameter pattern
+
+The main calculator endpoint uses a path-based parameter convention. Parameters are passed as alternating key/value segments directly in the URL path, not as query strings.
+
+```
+GET /api/Calculate/{calculatorName}/{ParamKey1}/{ParamValue1}/{ParamKey2}/{ParamValue2}/...
+```
+
+A time value always spans five segments — `Time/HH:MM/DD/MM/YYYY/+HH:MM` — to encode the hour, day, month, year, and UTC offset separately.
+
+**Common parameter keys**
+
+| Key | Example values |
+|-----|----------------|
+| `PlanetName` | `Sun`, `Moon`, `Mars`, `Mercury`, `Jupiter`, `Venus`, `Saturn`, `Rahu`, `Ketu` |
+| `HouseName` | `House1`, `House2`, … `House12` |
+| `Location` | `Singapore`, `London`, `1.3521,103.8198` |
+| `Time` | `00:00/01/01/2000/+08:00` |
+
+## Example URLs
+
+**Get the zodiac sign of the Sun on 1 January 2000 in Singapore**
+
+```
+https://api.vedastro.org/api/Calculate/PlanetSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+**Get sunset time in London on Christmas Day 2023**
+
+```
+https://api.vedastro.org/api/Calculate/SunsetTime/Location/London/Time/09:30/25/12/2023/+00:00
+```
+
+## Response format
+
+Most calculators return a JSON envelope with a `Status` field and a `Payload` field.
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "Name": "Gemini"
+  }
+}
+```
+
+When a call fails, the `Status` is `"Fail"` and `Payload` contains an error message.
+
+```json
+{
+  "Status": "Fail",
+  "Payload": "Error message here"
+}
+```
+
+**Exceptions — raw file responses**
+
+A small number of calculators return the file directly without the JSON envelope:
+
+| Calculator | Content-Type |
+|------------|--------------|
+| `SkyChart` | `image/svg+xml` |
+| `SouthIndianChart` | `image/svg+xml` |
+| `NorthIndianChart` | `image/svg+xml` |
+| `GenerateTimeListCSV` | `text/csv` |
+
+These endpoints stream the raw SVG or CSV bytes, so do not attempt to parse them as JSON.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/api-guide/authentication">
+    Learn how API keys unlock full-speed calls and how throttling works without one.
+  </Card>
+  <Card title="Making calls" icon="code" href="/api-guide/making-calls">
+    See complete request and response examples in JavaScript, Python, and curl.
+  </Card>
+  <Card title="Docker" icon="docker" href="/api-guide/docker">
+    Self-host the VedAstro API on your own infrastructure using Docker.
+  </Card>
+  <Card title="API reference" icon="book-open" href="/api-reference/calculate">
+    Browse the full endpoint reference.
+  </Card>
+</CardGroup>

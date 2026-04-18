@@ -1,0 +1,64 @@
+---
+title: "VedAstro.Library: install and use in .NET or Python"
+description: "Integrate VedAstro's 200+ Vedic astrology calculators directly into your .NET or Python project without any HTTP calls or API keys."
+---
+
+VedAstro.Library gives you direct, in-process access to every calculation that powers the VedAstro platform — planet positions, Dasa periods, Muhurtha events, numerology, match scoring, and more. By embedding the library in your application you skip the network entirely: no API keys, no rate limits, no latency from HTTP round-trips.
+
+The library is published on two package registries. The .NET build targets `net7.0` and is available on NuGet as `VedAstro.Library` (version 1.2.0). A Python wrapper is published on PyPI as `VedAstro`.
+
+## Installation
+
+<CodeGroup>
+
+```bash .NET
+dotnet add package VedAstro.Library
+```
+
+```bash Python
+pip install VedAstro
+```
+
+</CodeGroup>
+
+## Basic usage in C\#
+
+The entry point for almost every calculation is the static `Calculate` class. Before calling any calculator you must construct a `Time` value that pairs a standard date-time string with a geographic location.
+
+```csharp
+using VedAstro.Library;
+
+// Create a birth time: 17 Oct 1931, 00:00, Singapore (+08:00)
+var birthTime = new Time(
+    "00:00 17/10/1931 +08:00",
+    new GeoLocation("Singapore", 103.8198, 1.3521)
+);
+
+// Calculate birth number (Numerology)
+int birthNumber = Calculate.BirthNumber(birthTime);  // returns single digit
+
+// Get planet sign
+ZodiacSign sunSign = Calculate.PlanetZodiacSign(PlanetName.Sun, birthTime);
+
+// Check if night birth
+bool isNight = Calculate.IsNightBirth(birthTime);
+
+// Get day duration in hours
+double dayHours = Calculate.DayDurationHours(birthTime);
+```
+
+## Architecture note
+
+`Calculate` is a partial static class split across multiple source files. Each file groups a related set of calculators — `Core.cs`, `Numerology.cs`, `Muhurtha.cs`, and so on. You call every method through the single `Calculate` class regardless of which file defines it.
+
+## Key dependencies
+
+| Package | Version | Purpose |
+|---|---|---|
+| SwissEphNet | 2.8.0.2 | Astronomical ephemeris calculations |
+| Newtonsoft.Json | 13.0.3 | JSON serialisation |
+| Azure.Data.Tables | 12.9.1 | Optional cloud persistence layer |
+
+<Note>
+SwissEphNet is the only runtime dependency that affects calculation accuracy. It provides the planetary longitude data that all higher-level calculators build on. You do not need to configure it separately; VedAstro.Library initialises it automatically.
+</Note>

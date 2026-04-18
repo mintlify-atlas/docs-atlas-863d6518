@@ -1,0 +1,129 @@
+---
+title: "Muhurtha: find auspicious timing for any activity"
+description: "VedAstro's Muhurtha tools use Pancha Pakshi, Tarabala, Tithi, and 200+ event calculators to identify auspicious and inauspicious windows for any activity."
+---
+
+VedAstro's Muhurtha system helps you identify the most favourable windows of time for any important activity — travel, marriage, starting a business, medical procedures, buying property, or daily tasks. It combines multiple classical Vedic timing techniques into a single event calendar, with each time slot rated as benefic or malefic based on the overlapping factors in effect.
+
+## What is Muhurtha?
+
+In Sanskrit, Muhurtha (मुहूर्त) refers to the selection of an auspicious moment before beginning an important action. Vedic Astrology holds that the cosmic environment at the moment of beginning shapes how an activity unfolds — choosing a favourable Muhurtha sets a positive foundation; ignoring it leaves the outcome to chance.
+
+VedAstro implements Muhurtha through the `EventCalculatorMethods` class, which contains over 200 individual event calculators. Each calculator checks whether a specific auspicious or inauspicious condition is active at a given moment. The results are aggregated into a colour-coded event chart for any chosen time range.
+
+## Pancha Pakshi: the Five Bird system
+
+Pancha Pakshi (पञ्चपक्षी, "Five Birds") is a Muhurtha technique rooted in Tamil Siddha tradition. It assigns a ruling bird to each person based on their birth nakshatra and the day/night division of birth. The five birds cycle through five activities throughout each day and night, creating personal windows of strength and weakness.
+
+### The five birds
+
+| Bird | Nature |
+|---|---|
+| Vulture (Gidha) | Associated with Sun and Ketu |
+| Owl (Uluk) | Associated with Moon and Saturn |
+| Crow (Kaka) | Associated with Mars and Rahu |
+| Cock (Kukkuta) | Associated with Mercury and Jupiter |
+| Peacock (Mayura) | Associated with Venus |
+
+### The five activities and their meaning
+
+| Activity | Effect on timing |
+|---|---|
+| **Ruling** | Very favourable — best time to start important tasks |
+| **Eating** | Favourable — good for routine and productive activities |
+| **Walking** | Neutral — moderate energy, neither strongly good nor bad |
+| **Sleeping** | Unfavourable — avoid starting new endeavours |
+| **Dying** | Very unfavourable — avoid all important actions |
+
+VedAstro calculates your bird's current activity using `Calculate.MainActivity(birthTime, currentTime)` and exposes each activity state as a separate event (`BirdRuling`, `BirdEating`, `BirdWalking`, `BirdSleeping`, `BirdDying`).
+
+## Other timing factors
+
+Beyond Pancha Pakshi, VedAstro's Muhurtha engine evaluates multiple classical factors simultaneously:
+
+<AccordionGroup>
+  <Accordion title="Tarabala (birth star strength)">
+    Counts the position of the current Moon nakshatra relative to your birth nakshatra. The 1st, 3rd, 5th, and 7th nakshatras from the birth star are inauspicious; the 2nd, 4th, 6th, 8th, and 9th are favourable. Tarabala is a critical factor for travel, contracts, and starting ventures.
+  </Accordion>
+  <Accordion title="Tithi (lunar day)">
+    The 30 lunar days of the Hindu month each carry different qualities. VedAstro checks the current Tithi for specific activity compatibility. For example, `GoodLunarDayForTravel` is active on lunar days 2, 3, 5, 7, 10, 11, and 13. The 14th lunar day and New and Full Moon days (1 and 15) are avoided for travel.
+  </Accordion>
+  <Accordion title="Nakshatra (Moon constellation)">
+    The 27 nakshatras have different qualities for different activities. For travel, `GoodConstellationForTravel` matches Mrigasira, Aswini, Pushya, Punarvasu, Hasta, Anuradha, Sravana, Moola, Dhanishta, and Revati.
+  </Accordion>
+  <Accordion title="Vara (day of week)">
+    Each day of the week is ruled by a planet and is inherently suited for certain activity types. Wednesday (Mercury) is good for communication and trade; Thursday (Jupiter) for education and ceremonies; Sunday (Sun) is avoided for starting new activities in some traditions.
+  </Accordion>
+</AccordionGroup>
+
+## Travel timing example
+
+The following C# logic from `Muhurtha.cs` shows how `GoodLunarDayForTravel` works — the same pattern used for all 200+ event calculators:
+
+```csharp
+// Good lunar days for travel: 2nd, 3rd, 5th, 7th, 10th, 11th, 13th
+var lunarDayNumber = Calculate.LunarDay(time).GetLunarDayNumber();
+var rightLunarDay = lunarDayNumber == 2 ||
+                    lunarDayNumber == 3 ||
+                    lunarDayNumber == 5 ||
+                    lunarDayNumber == 7 ||
+                    lunarDayNumber == 10 ||
+                    lunarDayNumber == 11 ||
+                    lunarDayNumber == 13;
+```
+
+The complementary `BadLunarDayForTravel` flags the 1st (New Moon), 14th, and 15th (Full Moon) lunar days as inauspicious for journeys.
+
+## Available event categories
+
+The `EventTag` enum shows the full range of life areas covered by the Muhurtha calculators:
+
+- **Travel** — good and bad times for journeys by day, nakshatra, and Pancha Pakshi
+- **Marriage** — auspicious dates and periods for weddings and ceremonies
+- **BuyingSelling** — favourable times for financial transactions
+- **Building** — auspicious moments for laying foundations or moving into a new home
+- **Medical** — timing for surgeries and treatments
+- **Agriculture** — sowing, planting, and harvest timing
+- **Studies** — favourable periods for starting a course or examination
+- **HairNailCutting** — traditional day-of-week guidance
+- **General** — broad daily Muhurtha guidance (Tarabala, Chandrabala, Tithi)
+
+## API usage
+
+To retrieve Muhurtha events for a time range, use the EventsChart endpoint with the relevant `EventTag`:
+
+```bash
+GET https://api.vedastro.org/api/Calculate/EventsChart/PersonId/{personId}/EventTag/Travel/StartTime/18/04/2025/+05:30/EndTime/25/04/2025/+05:30
+```
+
+To check a single Muhurtha condition at a specific moment:
+
+```bash
+GET https://api.vedastro.org/api/Calculate/GoodLunarDayForTravel/Location/Singapore/Time/08:00/18/04/2025/+08:00
+```
+
+Response format:
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "GoodLunarDayForTravel": true
+  }
+}
+```
+
+<Tip>
+The **Good Time Finder** calculator on [vedastro.org](https://vedastro.org) lets you select an activity type and a date range, then highlights all favourable windows in a visual calendar — combining Pancha Pakshi, Tarabala, Tithi, and nakshatra factors at once. No API knowledge required.
+</Tip>
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Life Predictor" icon="timeline" href="/features/life-predictor">
+    Use Dasa periods alongside Muhurtha for longer-range planning.
+  </Card>
+  <Card title="API reference: Calculate" icon="code" href="/api-reference/calculate">
+    Full list of Muhurtha and Pancha Pakshi event calculators.
+  </Card>
+</CardGroup>

@@ -1,0 +1,219 @@
+---
+title: "Dasa calculators — Vimshottari life period data"
+description: "Retrieve Vimshottari Dasa and Bhukti lords, full nested period trees up to seven levels, and current period data via the VedAstro Calculate API."
+keywords: ["vimshottari dasa api", "dasa bhukti", "vedastro dasa calculator", "current dasa", "antaram", "dasa periods", "vedic astrology periods"]
+---
+
+The Vimshottari Dasa system is the most widely used planetary period system in Vedic astrology. It divides a person's 120-year lifespan into major periods (Dasas) ruled by each of the nine planets, each further subdivided into sub-periods (Bhuktis), sub-sub-periods (Antarams), and up to seven levels of nesting. VedAstro's Dasa calculators expose this full hierarchy as structured JSON, letting you retrieve the current period lord, the complete nested period tree, and individual period boundaries for any birth time.
+
+<Note>
+  All Dasa calculators require a person's birth time to compute the ruling Nakshatra at birth and the Dasa balance at birth. Unlike planet or house calculators that accept any query time, Dasa results are tied to a specific nativity. Pass the birth date and location as the `Location` and `Time` parameters.
+</Note>
+
+## URL pattern
+
+```
+GET https://api.vedastro.org/api/Calculate/{calculatorName}/Location/{location}/Time/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}
+```
+
+## Parameters
+
+<ParamField path="calculatorName" type="string" required>
+  Name of the Dasa calculator to invoke: `CurrentDasa`, `CurrentBhukti`, or `VimshottariDasa`.
+</ParamField>
+
+<ParamField path="Location" type="string" required>
+  Birth location. Accepts a city name (e.g. `Chennai`) or a decimal lat/lon pair. Used to compute the local sidereal time for accurate Lagna and Nakshatra calculation.
+</ParamField>
+
+<ParamField path="Time" type="string" required>
+  Birth date and time in the format `HH:MM/DD/MM/YYYY/±HH:MM` across five path segments. Example: `06:30/15/08/1947/+05:30`.
+</ParamField>
+
+---
+
+## The Vimshottari system
+
+The nine Dasa lords and their fixed durations total exactly 120 years. The sequence is always the same; the starting point is determined by the Nakshatra the Moon occupies at birth.
+
+| Planet | Dasa duration |
+|---|---|
+| Sun | 6 years |
+| Moon | 10 years |
+| Mars | 7 years |
+| Rahu | 18 years |
+| Jupiter | 16 years |
+| Saturn | 19 years |
+| Mercury | 17 years |
+| Ketu | 7 years |
+| Venus | 20 years |
+
+The birth Nakshatra determines which Dasa is active at birth and how much of it remains (the Dasa balance). All subsequent Dasas follow the fixed sequence above in a cycle.
+
+---
+
+## Dasa calculators
+
+### `CurrentDasa`
+
+Returns the name of the major Dasa lord currently active for the person at the queried time. The calculation is based on the birth Nakshatra and the elapsed time since birth.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/CurrentDasa/Location/Chennai/Time/06:30/15/08/1947/+05:30
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "Venus"
+}
+```
+
+---
+
+### `CurrentBhukti`
+
+Returns the name of the Bhukti (sub-period) lord currently active within the running major Dasa. The Bhukti follows the same planetary sequence as the Dasa, starting from the Dasa lord itself.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/CurrentBhukti/Location/Chennai/Time/06:30/15/08/1947/+05:30
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "Mars"
+}
+```
+
+---
+
+### `VimshottariDasa`
+
+Returns the complete nested Dasa tree as a JSON object. Each major Dasa contains its Bhukti sub-periods, each Bhukti contains its Antaram periods, and so on up to seven levels of nesting.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/VimshottariDasa/Location/Chennai/Time/06:30/15/08/1947/+05:30
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "Venus": {
+      "Type": "VenusDasa",
+      "Start": "1985-06-01T00:00:00+00:00",
+      "End": "2005-06-01T00:00:00+00:00",
+      "DurationHours": 175320,
+      "DurationText": "20 years",
+      "TechnicalName": "VenusDasa",
+      "Lord": "Venus",
+      "ParentLord": "None",
+      "Description": "Venus Dasa period",
+      "Nature": "Benefic",
+      "SubDasas": {
+        "Venus": { "...": "Venus Bhukti within Venus Dasa" },
+        "Sun":   { "...": "Sun Bhukti within Venus Dasa" }
+      }
+    },
+    "Sun": {
+      "Type": "SunDasa",
+      "Start": "2005-06-01T00:00:00+00:00",
+      "End": "2011-06-01T00:00:00+00:00",
+      "DurationHours": 52560,
+      "DurationText": "6 years",
+      "Lord": "Sun",
+      "ParentLord": "None",
+      "Nature": "Malefic",
+      "SubDasas": { "...": "..." }
+    }
+  }
+}
+```
+
+---
+
+## DasaEvent object
+
+Every node in the Dasa tree is a `DasaEvent` object with the following fields.
+
+<ResponseField name="Type" type="string">
+  The name of the Dasa event as a string combining the lord name and level label, e.g. `"VenusDasa"`, `"MarsAntaram"`.
+</ResponseField>
+
+<ResponseField name="Start" type="string">
+  ISO 8601 timestamp of the period start, e.g. `"1985-06-01T00:00:00+00:00"`.
+</ResponseField>
+
+<ResponseField name="End" type="string">
+  ISO 8601 timestamp of the period end.
+</ResponseField>
+
+<ResponseField name="DurationHours" type="number">
+  Total duration of the period in hours. Useful for programmatic date arithmetic.
+</ResponseField>
+
+<ResponseField name="DurationText" type="string">
+  Human-readable duration string, e.g. `"20 years"`, `"3 years 4 months"`.
+</ResponseField>
+
+<ResponseField name="TechnicalName" type="string">
+  Internal event name matching the source code event identifier.
+</ResponseField>
+
+<ResponseField name="Lord" type="string">
+  The planet ruling this period, e.g. `"Venus"`.
+</ResponseField>
+
+<ResponseField name="ParentLord" type="string">
+  The lord of the enclosing period, or `"None"` for top-level Dasas.
+</ResponseField>
+
+<ResponseField name="Description" type="string">
+  A textual description of the period's general significations.
+</ResponseField>
+
+<ResponseField name="Nature" type="string">
+  The natural disposition of the ruling planet: `"Benefic"` or `"Malefic"`.
+</ResponseField>
+
+<ResponseField name="SubDasas" type="object">
+  Nested `DasaEvent` objects for the next period level. Absent at the deepest level (Viprana, level 7).
+</ResponseField>
+
+---
+
+## Dasa levels
+
+The Vimshottari system supports up to seven levels of subdivision. Each level represents a finer temporal resolution.
+
+| Level | Name | Description |
+|---|---|---|
+| 1 | Dasa | Major period (~6–20 years) |
+| 2 | Bhukti (Antardasa) | Sub-period |
+| 3 | Antaram (Pratyantardasa) | Sub-sub-period |
+| 4 | Sukshma | Fine period |
+| 5 | Prana | Very fine period |
+| 6 | Avi Prana | Extremely fine period |
+| 7 | Viprana | Finest subdivision |
+
+In practice, most astrological analysis uses levels 1 through 3. The `VimshottariDasa` calculator returns levels 1 through 4 by default. The `ParentLord` and `Type` fields in each node let you reconstruct the nesting hierarchy programmatically.
+
+---
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Planet calculators" icon="star" href="/api-reference/calculators/planets">
+    Planetary positions, Shadbala strength, and motion data.
+  </Card>
+  <Card title="House calculators" icon="house" href="/api-reference/calculators/houses">
+    Zodiac sign per house and house lord data.
+  </Card>
+  <Card title="Ashtakavarga" icon="grid-2" href="/api-reference/calculators/ashtakavarga">
+    Benefic point charts for transit strength analysis.
+  </Card>
+  <Card title="Calculate endpoint" icon="bolt" href="/api-reference/calculate">
+    Full URL pattern and parameter reference.
+  </Card>
+</CardGroup>

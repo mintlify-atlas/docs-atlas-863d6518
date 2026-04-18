@@ -1,0 +1,221 @@
+---
+title: "House calculators — signs, lords, and strength"
+description: "VedAstro's house calculators return the zodiac sign per bhava, the ruling lord planet, house ownership by planet, and sign-to-house lookups."
+keywords: ["vedastro house calculator", "house zodiac sign", "house lord", "bhava bala", "lagna", "ascendant api", "vedic astrology houses"]
+---
+
+VedAstro provides dedicated calculators for every dimension of Vedic house (bhava) analysis. These calculators resolve which zodiac sign occupies a given house, which planet rules that house, and which houses a particular planet owns — all derived from the Nirayana (sidereal) rising sign computed for the supplied birth location and time. House analysis is the foundation of chart interpretation: planets, signs, and their mutual relationships are all understood through the lens of the 12 bhavas.
+
+## URL patterns
+
+Most house calculators follow one of two URL shapes depending on whether a specific house must be named:
+
+```
+# Single house
+GET https://api.vedastro.org/api/Calculate/{calculatorName}/HouseName/{house}/Location/{location}/Time/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}
+
+# All houses or planet-scoped queries
+GET https://api.vedastro.org/api/Calculate/{calculatorName}/Location/{location}/Time/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}
+```
+
+## Parameters
+
+<ParamField path="HouseName" type="string">
+  The house to query. Accepted values: `House1` through `House12`. Use `All` where supported to get results for all 12 houses in a single response.
+</ParamField>
+
+<ParamField path="PlanetName" type="string">
+  Required only for planet-scoped calculators such as `HousesOwnedByPlanet`. Accepted values: `Sun`, `Moon`, `Mars`, `Mercury`, `Jupiter`, `Venus`, `Saturn`, `Rahu`, `Ketu`.
+</ParamField>
+
+<ParamField path="Location" type="string" required>
+  Place of birth. Accepts a city name (e.g. `Singapore`) or a decimal lat/lon pair (e.g. `1.3521,103.8198`).
+</ParamField>
+
+<ParamField path="Time" type="string" required>
+  Date and time in the format `HH:MM/DD/MM/YYYY/±HH:MM` as five path segments. Example: `00:00/01/01/2000/+08:00`.
+</ParamField>
+
+<Note>
+  House 1 is the Ascendant (Lagna) — the zodiac sign rising on the eastern horizon at the moment of birth. All other houses are counted from House 1 in zodiacal order. The Ascendant sign and its lord planet are the single most important factors in an individual chart.
+</Note>
+
+---
+
+## House calculators
+
+### `HouseZodiacSign`
+
+Returns the zodiac sign that occupies a given house, including the degrees within the sign at the house cusp.
+
+```bash
+# Get zodiac sign in House 1 (Ascendant / Lagna)
+GET https://api.vedastro.org/api/Calculate/HouseZodiacSign/HouseName/House1/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "Name": "Scorpio",
+    "DegreesIn": {
+      "DegreeMinuteSecond": "14° 22' 10",
+      "TotalDegrees": "14.369444444444444"
+    }
+  }
+}
+```
+
+<ResponseField name="Name" type="string">
+  The zodiac sign name occupying the house. One of the 12 standard signs.
+</ResponseField>
+
+<ResponseField name="DegreesIn" type="object">
+  Position within the sign at the house cusp.
+  <Expandable title="properties">
+    <ResponseField name="DegreeMinuteSecond" type="string">
+      Degrees, arcminutes, and arcseconds formatted as `DD° MM' SS`.
+    </ResponseField>
+    <ResponseField name="TotalDegrees" type="number">
+      Decimal degrees within the sign (0–30).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### `HouseLordPlanet`
+
+Returns the planet that rules the given house. The ruling planet (lord) is determined by the zodiac sign occupying the house: each sign has a fixed ruling planet in classical Vedic astrology.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/HouseLordPlanet/HouseName/House1/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "Mars"
+}
+```
+
+The sign-to-lord mapping used by VedAstro follows traditional Parashara rules:
+
+| Sign | Lord |
+|---|---|
+| Aries, Scorpio | Mars |
+| Taurus, Libra | Venus |
+| Gemini, Virgo | Mercury |
+| Cancer | Moon |
+| Leo | Sun |
+| Sagittarius, Pisces | Jupiter |
+| Capricorn, Aquarius | Saturn |
+
+Rahu and Ketu do not own signs and are not returned as house lords.
+
+---
+
+### `AllHouseZodiacSigns`
+
+Returns a map of all 12 houses to their occupying zodiac signs in a single call. No `HouseName` segment is needed.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/AllHouseZodiacSigns/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "House1":  { "Name": "Scorpio",      "DegreesIn": { "TotalDegrees": "14.37" } },
+    "House2":  { "Name": "Sagittarius",  "DegreesIn": { "TotalDegrees": "14.37" } },
+    "House3":  { "Name": "Capricorn",    "DegreesIn": { "TotalDegrees": "14.37" } },
+    "House4":  { "Name": "Aquarius",     "DegreesIn": { "TotalDegrees": "14.37" } },
+    "House5":  { "Name": "Pisces",       "DegreesIn": { "TotalDegrees": "14.37" } },
+    "House6":  { "Name": "Aries",        "DegreesIn": { "TotalDegrees": "14.37" } },
+    "House7":  { "Name": "Taurus",       "DegreesIn": { "TotalDegrees": "14.37" } },
+    "House8":  { "Name": "Gemini",       "DegreesIn": { "TotalDegrees": "14.37" } },
+    "House9":  { "Name": "Cancer",       "DegreesIn": { "TotalDegrees": "14.37" } },
+    "House10": { "Name": "Leo",          "DegreesIn": { "TotalDegrees": "14.37" } },
+    "House11": { "Name": "Virgo",        "DegreesIn": { "TotalDegrees": "14.37" } },
+    "House12": { "Name": "Libra",        "DegreesIn": { "TotalDegrees": "14.37" } }
+  }
+}
+```
+
+---
+
+### `HousesOwnedByPlanet`
+
+Returns the list of houses a given planet rules at the specified time, by finding all houses whose occupying sign is owned by that planet.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/HousesOwnedByPlanet/PlanetName/Mars/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": ["House1", "House6"]
+}
+```
+
+The source implementation (`Core.cs:16`) resolves the owned zodiac signs for the planet, then scans all 12 house signs to find matching houses.
+
+---
+
+### `HouseFromSignName`
+
+Given a zodiac sign name, returns the house that sign occupies at the specified time. This is the inverse of `HouseZodiacSign`.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/HouseFromSignName/ZodiacName/Scorpio/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+```json
+{
+  "Status": "Pass",
+  "Payload": "House1"
+}
+```
+
+---
+
+## House groups
+
+Houses are commonly grouped by their astrological function. Understanding these groups helps when interpreting results.
+
+### Kendra — angular houses (1, 4, 7, 10)
+
+The four Kendra houses are the most powerful positions in the chart. Planets in Kendra houses gain `KendraBala` (angular strength) and their significations are strongly expressed in the life. The Ascendant (House 1) represents self and body; House 4 is home and comfort; House 7 is partnership; House 10 is career and public status.
+
+### Trikona — trine houses (1, 5, 9)
+
+Trikona houses are auspicious and represent dharmic life areas. House 5 governs intelligence, creativity, and children; House 9 governs fortune, higher learning, and the father. House 1 is simultaneously Kendra and Trikona, making it doubly important.
+
+### Dusthana — malefic houses (6, 8, 12)
+
+These houses represent difficulties: disease (6), longevity and hidden matters (8), and loss and liberation (12). Planets placed here tend to give troubled results unless well-disposed.
+
+### Upachaya — growth houses (3, 6, 10, 11)
+
+Upachaya houses improve over time. Malefics placed here often give growing success with age; benefics may give slower results initially.
+
+---
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Planet calculators" icon="star" href="/api-reference/calculators/planets">
+    Planetary positions, Shadbala strength, motion, and aspects.
+  </Card>
+  <Card title="Ashtakavarga" icon="grid-2" href="/api-reference/calculators/ashtakavarga">
+    Benefic point charts for transit and natal strength analysis.
+  </Card>
+  <Card title="Dasa calculators" icon="clock" href="/api-reference/calculators/dasa">
+    Vimshottari Dasa and Bhukti period data.
+  </Card>
+  <Card title="Calculate endpoint" icon="bolt" href="/api-reference/calculate">
+    Full URL pattern and parameter reference.
+  </Card>
+</CardGroup>

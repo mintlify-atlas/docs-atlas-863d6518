@@ -1,80 +1,138 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Get started with VedAstro"
+description: "Retrieve Vedic astrology planetary data in minutes using the public API, the .NET library, or a self-hosted Docker container — no sign-up required."
+keywords: ["quickstart", "API", "vedic astrology", "dotnet", "docker", "planetary data"]
 ---
 
-## Get started in three steps
+VedAstro gives you multiple paths to start working with Vedic astrology data. This guide walks through the four most common entry points: making a direct API call, reading the response, installing the .NET library, and running the API yourself with Docker.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Make a basic API call">
+    The public API at `api.vedastro.org` requires no authentication. You can call any calculator by constructing a URL that describes the calculation and its inputs.
 
-### Step 1: Set up your local environment
+    The URL pattern is:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```
+    /api/Calculate/{calculatorName}/{parameterName}/{value}/...
+    ```
 
-### Step 2: Deploy your changes
+    For example, to find which zodiac sign the Sun occupies at midnight on 1 January 2000 in Singapore:
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```bash
+    curl "https://api.vedastro.org/api/Calculate/PlanetSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00"
+    ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    The segments break down as:
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    | Segment | Value | Meaning |
+    |---|---|---|
+    | `PlanetSign` | calculator name | The property to calculate |
+    | `PlanetName/Sun` | parameter | Which planet |
+    | `Location/Singapore` | parameter | Place name or coordinates |
+    | `Time/00:00/01/01/2000/+08:00` | parameter | Time in `HH:mm/DD/MM/YYYY/±HH:mm` format |
 
-### Step 3: Go live
+    <Tip>
+      You can replace `Sun` with any of the nine Vedic planets: `Moon`, `Mars`, `Mercury`, `Jupiter`, `Venus`, `Saturn`, `Rahu`, or `Ketu`.
+    </Tip>
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Understand the response">
+    Every API response follows the same JSON envelope. The `Status` field tells you whether the calculation succeeded, and `Payload` contains the result.
+
+    A successful response looks like this:
+
+    ```json
+    {
+      "Status": "Pass",
+      "Payload": {
+        "PlanetSign": {
+          "Name": "Sagittarius",
+          "DegreesIn": {
+            "DegreeMinuteSecond": "16° 0' 0",
+            "TotalDegrees": "16.0"
+          }
+        }
+      }
+    }
+    ```
+
+    If the call fails — for example, because of an unrecognised location or a malformed time — the `Status` field returns `"Fail"` and a descriptive error message appears in `Payload`.
+
+    ```json
+    {
+      "Status": "Fail",
+      "Payload": "Error when parsing the params you gave sweetheart! Try to regenerate latest URL from vedastro.org/APIBuilder"
+    }
+    ```
+
+    <Info>
+      To retrieve all nine planets in a single call, replace a specific planet name with `All`. For example: `.../PlanetName/All/Location/Singapore/Time/00:00/01/01/2000/+08:00`
+    </Info>
+  </Step>
+
+  <Step title="Install the .NET library">
+    If you are building a .NET application and want to run calculations locally without network calls, install `VedAstro.Library` from NuGet:
+
+    ```bash
+    dotnet add package VedAstro.Library
+    ```
+
+    The library targets .NET 7+. Once installed, you can call any calculator directly from C#:
+
+    ```csharp
+    using VedAstro.Library;
+
+    // Define a time and location
+    var birthTime = new Time("00:00 01/01/2000 +08:00", new GeoLocation("Singapore", 103.8198, 1.3521));
+
+    // Calculate the birth number
+    var birthNumber = Calculate.BirthNumber(birthTime);
+
+    Console.WriteLine($"Birth number: {birthNumber}");
+    ```
+
+    All calculations run in-process. The library uses Swiss Ephemeris (via SwissEphNet) for astronomical accuracy and does not make external HTTP calls for standard calculations.
+
+    <Note>
+      Running the full event prediction engine (Life Predictor style calculations) locally requires approximately 1 GB of RAM and 30% CPU on a modern server-class processor. For lightweight lookups like planet sign or house position, the footprint is much smaller.
+    </Note>
+  </Step>
+
+  <Step title="Self-host with Docker">
+    You can run the entire VedAstro API server on your own infrastructure using the official Docker image. This is useful for production deployments, air-gapped environments, or when you want to avoid rate limits.
+
+    Pull and run the image:
+
+    ```bash
+    docker pull vedastro/api
+    docker run -p 7071:7071 vedastro/api
+    ```
+
+    Once running, the API is available at `http://localhost:7071`. The URL structure is identical to the public API:
+
+    ```bash
+    curl "http://localhost:7071/api/Calculate/PlanetSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00"
+    ```
+
+    <Tip>
+      The Docker image bundles the Swiss Ephemeris data files, so no additional setup is required. See the [Docker guide](/api-guide/docker) for configuration options.
+    </Tip>
+  </Step>
+</Steps>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="API overview" icon="plug" href="/api-guide/overview">
+    Learn the full URL syntax, supported parameter types, and rate limit details.
+  </Card>
+  <Card title="Developer guide" icon="book" href="/developer/library">
+    Explore the .NET library API, add custom prediction methods, and understand data types.
+  </Card>
+  <Card title="Architecture" icon="sitemap" href="/architecture">
+    Understand how the website, API server, and library are structured and connected.
+  </Card>
+  <Card title="Horoscope charts" icon="chart-pie" href="/features/horoscope">
+    Generate SVG birth charts and request them directly from the API.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

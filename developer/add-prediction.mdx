@@ -1,0 +1,79 @@
+---
+title: "Add a custom prediction to VedAstro"
+description: "Extend VedAstro's open-source prediction engine by wiring up a new calculator method, enum value, and XML data entry in three steps."
+---
+
+VedAstro's event and prediction engine is designed to be extended. Every prediction is the product of three things working together: a static calculator method that contains the astrological logic, an enum value that gives the prediction a stable identifier, and an XML record that stores its human-readable metadata. Adding a new prediction means creating all three and linking them.
+
+The steps below follow the same pattern used by every existing prediction in the codebase. Once your change is merged, the prediction appears automatically in the Muhurtha calendar, the API, and all client interfaces.
+
+<Steps>
+  <Step title="Create the calculator method">
+    Add a public static method to one of the `EventCalculatorMethods` partial-class files — typically `Muhurtha.cs` or whichever file groups related calculations. Decorate it with the `[EventCalculator]` attribute and the matching `EventName` enum value.
+
+    The method must accept `(Time time, Person person)` and return a `CalculatorResult`.
+
+    ```csharp
+    [EventCalculator(EventName.GoodLunarDayForTravel)]
+    public static CalculatorResult GoodLunarDayForTravel(Time time, Person person)
+    {
+        // Get the lunar day number
+        var lunarDay = Calculate.LunarDay(time).Number;
+
+        // Good lunar days for travel: 2, 3, 5, 7, 10, 11, 13
+        var goodDays = new[] { 2, 3, 5, 7, 10, 11, 13 };
+        return new CalculatorResult { Occuring = goodDays.Contains(lunarDay) };
+    }
+    ```
+
+    Use `Calculate.*` methods for all astrological data. The `time` parameter provides the moment being evaluated; `person` provides the birth chart when natal data is needed.
+  </Step>
+
+  <Step title="Add the enum value">
+    Open `Library/Data/Enum/EventName.cs` (also referred to as `EventNames.cs` in some older branches) and add your new entry to the `EventName` enum:
+
+    ```csharp
+    public enum EventName
+    {
+        // ... existing values ...
+        GoodLunarDayForTravel,
+    }
+    ```
+
+    The enum value is the stable key that links the calculator method to its XML data. The name you choose here must match exactly in both the `[EventCalculator]` attribute and the XML `<Name>` element.
+  </Step>
+
+  <Step title="Add the XML data entry">
+    Open `Library/XMLData/HoroscopeDataList.xml` and add an `<EventData>` element:
+
+    ```xml
+    <EventData>
+      <Name>GoodLunarDayForTravel</Name>
+      <Tag>Travel</Tag>
+      <Nature>Good</Nature>
+      <Description>Today is a good lunar day for travel.</Description>
+    </EventData>
+    ```
+
+    The fields are:
+
+    | Field | Description |
+    |---|---|
+    | `Name` | Must match the `EventName` enum value exactly |
+    | `Tag` | One or more `EventTag` values (see below) |
+    | `Nature` | `Good`, `Bad`, or `Neutral` |
+    | `Description` | The text shown to the user when the event is occurring |
+  </Step>
+</Steps>
+
+## Event tags
+
+Tags let the UI and API filter predictions by category. A prediction can carry multiple tags. The `EventTag` enum includes values such as `Personal`, `Tarabala`, `Travel`, `Muhurtha`, `General`, and others. Choose the tag that most accurately describes when and why someone would care about this prediction.
+
+<Note>
+`HoroscopeDataList.xml` is the single source of truth for all prediction metadata. The calculator method provides the logic, but the description, nature, and tags displayed to users all come from the XML file. A prediction with no XML entry will not appear in any output even if the calculator runs correctly.
+</Note>
+
+<Tip>
+Join the VedAstro Slack channel before writing your first prediction. Other contributors can point you to similar existing methods that serve as good templates, and maintainers can review your logic before you open a pull request.
+</Tip>

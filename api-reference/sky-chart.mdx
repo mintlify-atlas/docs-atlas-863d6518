@@ -1,0 +1,144 @@
+---
+title: "Sky Chart API — real-time planetary positions SVG"
+description: "Fetch a real-time SVG sky map showing planetary positions for any date, time, and location directly from the VedAstro Calculate endpoint."
+keywords: ["sky chart api", "planetary positions", "svg chart", "south indian chart", "north indian chart", "horoscope svg", "vedastro"]
+---
+
+The VedAstro Sky Chart calculator returns a visual SVG map showing where each planet sits in the sky for a given date, time, and location. Unlike the JSON-wrapped responses from most calculators, the Sky Chart endpoint streams raw SVG bytes directly — making it trivial to embed in any web page using a standard `<img>` tag or to inject inline into the DOM. Two additional horoscope-style chart formats — South Indian and North Indian — use the same delivery mechanism.
+
+## Endpoint
+
+```
+GET https://api.vedastro.org/api/Calculate/SkyChart/Location/{location}/Time/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}
+```
+
+This is a standard `Calculate` endpoint call with `SkyChart` as the `calculatorName`. The response is `Content-Type: image/svg+xml` — not a JSON envelope.
+
+## Parameters
+
+<ParamField path="Location" type="string" required>
+  The location for which to draw the sky. Pass a city name (e.g., `Singapore`, `London`) or decimal latitude/longitude coordinates (e.g., `1.3521,103.8198`). URL-encode spaces as `%20`.
+</ParamField>
+
+<ParamField path="Time" type="string" required>
+  The date and time to use, spread across five path segments: `HH:MM/DD/MM/YYYY/±HH:MM`. Example: `00:00/01/01/2024/+08:00` for midnight on 1 January 2024 at UTC+8.
+</ParamField>
+
+## Response
+
+The response body is a raw SVG document. There is no `Status` or `Payload` wrapper.
+
+| Header | Value |
+|---|---|
+| `Content-Type` | `image/svg+xml` |
+
+<Note>
+  SVG is a vector format — the chart scales to any size without loss of quality. Set the width of your `<img>` or container element freely; the image will remain sharp at any resolution.
+</Note>
+
+## Examples
+
+**Fetch the sky chart for Singapore on 1 January 2024**
+
+```bash
+GET https://api.vedastro.org/api/Calculate/SkyChart/Location/Singapore/Time/00:00/01/01/2024/+08:00
+```
+
+**Embed using an `<img>` tag**
+
+```html
+<img
+  src="https://api.vedastro.org/api/Calculate/SkyChart/Location/Singapore/Time/00:00/01/01/2024/+08:00"
+  alt="Planetary sky chart for Singapore, 1 January 2024"
+  style="width: 100%; max-width: 800px;"
+/>
+```
+
+**Fetch and inject SVG inline with JavaScript**
+
+Inline injection lets you style SVG elements with CSS and manipulate them with JavaScript.
+
+```javascript
+const url = "https://api.vedastro.org/api/Calculate/SkyChart/Location/Singapore/Time/00:00/01/01/2024/+08:00";
+
+const response = await fetch(url);
+const svgText = await response.text();
+
+document.getElementById("sky-chart-container").innerHTML = svgText;
+```
+
+## Additional chart types
+
+VedAstro provides two more chart formats that use the same raw-SVG delivery pattern.
+
+### South Indian chart
+
+Displays the birth chart in the traditional South Indian square grid format, with houses fixed in position and zodiac signs placed accordingly.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/SouthIndianChart/Location/{location}/Time/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}
+```
+
+```html
+<img
+  src="https://api.vedastro.org/api/Calculate/SouthIndianChart/Location/Chennai/Time/06:00/01/01/1990/+05:30"
+  alt="South Indian horoscope chart"
+/>
+```
+
+### North Indian chart
+
+Displays the birth chart in the traditional North Indian diamond grid format, with zodiac signs fixed in position and houses placed according to the ascendant.
+
+```bash
+GET https://api.vedastro.org/api/Calculate/NorthIndianChart/Location/{location}/Time/{HH:MM}/{DD}/{MM}/{YYYY}/{±HH:MM}
+```
+
+```html
+<img
+  src="https://api.vedastro.org/api/Calculate/NorthIndianChart/Location/Delhi/Time/06:00/01/01/1990/+05:30"
+  alt="North Indian horoscope chart"
+/>
+```
+
+### Summary
+
+| Calculator | Format | Use case |
+|---|---|---|
+| `SkyChart` | SVG | Real-time planetary sky positions |
+| `SouthIndianChart` | SVG | Traditional South Indian horoscope grid |
+| `NorthIndianChart` | SVG | Traditional North Indian horoscope grid |
+
+All three return `Content-Type: image/svg+xml` and bypass the normal JSON envelope.
+
+## Error handling
+
+When a chart call fails, the response body will be empty. Check the `Call-Status` response header — the server sets it to `"Fail"` on error.
+
+```javascript
+const response = await fetch(chartUrl);
+
+if (response.headers.get("Call-Status") === "Fail") {
+  console.error("Chart generation failed — check your Location and Time parameters.");
+  return;
+}
+
+const svg = await response.text();
+```
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Calculate endpoint" icon="calculator" href="/api-reference/calculate">
+    Full reference for the Calculate endpoint that powers all chart calculators.
+  </Card>
+  <Card title="Events Chart" icon="chart-line" href="/api-reference/events-chart">
+    Generate a life prediction timeline chart as SVG using Dasa periods.
+  </Card>
+  <Card title="Horoscope feature" icon="circle-dot" href="/features/horoscope">
+    Try the horoscope charts interactively on vedastro.org.
+  </Card>
+  <Card title="Making API calls" icon="code" href="/api-guide/making-calls">
+    End-to-end request examples in JavaScript, Python, and curl.
+  </Card>
+</CardGroup>

@@ -1,0 +1,114 @@
+{
+  "projectType": "saas",
+  "projectName": "VedAstro",
+  "projectDescription": "An open-source, non-profit Vedic Astrology platform providing an AI astrologer, life predictor, horoscope charts, marriage matching, numerology, muhurtha timing, and a public REST API powered by Swiss Ephemeris.",
+  "theme": "almond",
+  "primaryColor": "#6c6c6c",
+  "lightColor": "#292929",
+  "darkColor": "#dbdbdb",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/horoscope",
+              "features/life-predictor",
+              "features/match-checker",
+              "features/muhurtha",
+              "features/numerology",
+              "features/ai-astrologer"
+            ]
+          },
+          {
+            "group": "Using the API",
+            "pages": [
+              "api-guide/overview",
+              "api-guide/authentication",
+              "api-guide/making-calls",
+              "api-guide/docker"
+            ]
+          },
+          {
+            "group": "Developer Guide",
+            "pages": [
+              "developer/library",
+              "developer/add-prediction",
+              "developer/data-types"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api-reference/calculate",
+              "api-reference/person",
+              "api-reference/match",
+              "api-reference/events-chart",
+              "api-reference/sky-chart"
+            ]
+          },
+          {
+            "group": "Calculators",
+            "pages": [
+              "api-reference/calculators/planets",
+              "api-reference/calculators/houses",
+              "api-reference/calculators/dasa",
+              "api-reference/calculators/ashtakavarga",
+              "api-reference/calculators/vargas"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Vimshottari Dasa life prediction chart with sub-periods (Bhukti, Antaram, Sukshma)",
+    "Marriage compatibility matching using Kuta (Ashta Koota) scoring",
+    "AI Astrologer chatbot powered by Azure OpenAI with horoscope context",
+    "Muhurtha auspicious timing calculator with Pancha Pakshi system",
+    "200+ planet and house calculators via Open REST API",
+    "Swiss Ephemeris-based precise planetary longitude calculations",
+    "South and North Indian horoscope chart generation (SVG)",
+    "Numerology using Mantra Shastra (Birth Number, Destiny Number)",
+    "Ashtakavarga (Bhinnashtaka and Sarvashtakavarga) calculations",
+    "Divisional charts (Vargas) including Navamsa, Drekkana, Saptamsa",
+    "Docker-deployable API server for self-hosting",
+    "NuGet (.NET) and PyPI (Python) library packages",
+    "15,000+ famous people birth dataset for ML/AI research on HuggingFace"
+  ],
+  "publicApiSurface": [
+    "GET /api/Calculate/{calculatorName}/{*fullParamString}",
+    "GET /api/ListAllCalls",
+    "GET /api/AllCallsHash",
+    "GET /api/FindMatch/PersonId/{personId}",
+    "Calculate.HousesOwnedByPlanet(PlanetName, Time)",
+    "Calculate.BirthNumber(Time)",
+    "Calculate.DestinyNumber(Time)",
+    "Calculate.DayDurationHours(Time)",
+    "Calculate.IsNightBirth(Time)",
+    "Calculate.SkyChart(Time, GeoLocation)",
+    "Calculate.SouthIndianChart(Time, GeoLocation)",
+    "Calculate.NorthIndianChart(Time, GeoLocation)",
+    "Calculate.GenerateTimeListCSV(...)",
+    "Ashtakavarga.PlanetPrastaraka(PlanetName, Time)",
+    "VimshottariDasa.GetDasaJson(List<DasaEvent>, int, DasaEvent)",
+    "EventCalculatorMethods (200+ attributed event calculator methods)",
+    "PersonAPI.AddPerson(ownerId, Time, personName, Gender)",
+    "PersonAPI.UpdatePerson(ownerId, personId, Time, personName, Gender)"
+  ]
+}

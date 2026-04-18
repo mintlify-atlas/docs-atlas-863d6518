@@ -1,0 +1,114 @@
+---
+title: "Horoscope charts: South and North Indian styles"
+description: "Generate SVG horoscope charts in South or North Indian style via the VedAstro web app or REST API, with full planetary position and house data."
+---
+
+VedAstro generates Vedic horoscope charts as scalable SVG images, available through the web app at vedastro.org or directly via the public REST API. A horoscope chart (rasi chart) maps the nine planets across twelve houses at a specific moment in time, showing each planet's zodiac sign, house position, constellation (nakshatra), and motion — the core data for any Vedic Astrology reading.
+
+## What a horoscope chart shows
+
+In Vedic Astrology, the rasi chart is a snapshot of the sky at the moment of birth (or any chosen time). It places the ascendant (Lagna) in the first house and distributes the remaining eleven houses in order. Each of the nine planets (Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu) falls in one of the twelve zodiac signs and one of the twelve houses, and that placement determines how it expresses its energy in a person's life.
+
+For each planet, VedAstro exposes the following data points via the API:
+
+| Data point | Description |
+|---|---|
+| `NirayanaLongitude` | Sidereal longitude in degrees (0–360) |
+| `Sign` | Zodiac sign the planet occupies |
+| `House` | House number (1–12) relative to the ascendant |
+| `Constellation` | Nakshatra (one of 27 lunar mansions) |
+| `Exalted` / `Debilitated` | Whether the planet is in its sign of exaltation or debilitation |
+| `Speed` | Degrees per day |
+| `Motion` | `Direct` or `Retrograde` |
+
+## Chart styles
+
+VedAstro supports both traditional visual layouts used across India.
+
+<CardGroup cols={2}>
+  <Card title="South Indian style" icon="grid-2x2" href="/api-reference/calculate">
+    A fixed square grid where the twelve houses are always in the same positions. Signs move; the house grid stays still. Widely used in Tamil Nadu, Karnataka, Andhra Pradesh, and Kerala.
+  </Card>
+  <Card title="North Indian style" icon="diamond" href="/api-reference/calculate">
+    A diamond (rotated square) grid where the ascendant is always at the top and houses rotate around it. Signs are written inside each house. Common across North and Central India.
+  </Card>
+</CardGroup>
+
+## Get a chart via the API
+
+Both chart styles are available as dedicated API endpoints that return a raw SVG image — not a JSON Payload wrapper. You can embed the URL directly in an `<img>` tag or download the file.
+
+### South Indian chart
+
+```bash
+GET https://api.vedastro.org/api/Calculate/SouthIndianChart/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+### North Indian chart
+
+```bash
+GET https://api.vedastro.org/api/Calculate/NorthIndianChart/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+The URL parameters follow the standard VedAstro time format:
+
+```
+/Location/{city}/Time/{HH:mm}/{DD}/{MM}/{YYYY}/{±HH:mm}
+```
+
+<Note>
+Chart endpoints return a raw SVG document, not the standard `{"Status":"Pass","Payload":...}` JSON envelope used by calculator endpoints. Use these URLs directly as image sources.
+</Note>
+
+### Fetch individual planet data
+
+To retrieve structured planetary data as JSON, use the calculator endpoints. For example, to get the Sun's sign:
+
+```bash
+GET https://api.vedastro.org/api/Calculate/PlanetSign/PlanetName/Sun/Location/Singapore/Time/00:00/01/01/2000/+08:00
+```
+
+Example JSON response:
+
+```json
+{
+  "Status": "Pass",
+  "Payload": {
+    "PlanetSign": {
+      "Sun": "Sagittarius"
+    }
+  }
+}
+```
+
+## Reading the chart
+
+<Steps>
+  <Step title="Locate the ascendant">
+    The first house (Lagna) shows the rising sign at the moment of the chart. It sets the frame for all other houses.
+  </Step>
+  <Step title="Identify planetary positions">
+    Each planet is placed in a house. Planets in their own sign, exalted sign, or friendly signs perform well. Debilitated or enemy-sign placements add complexity.
+  </Step>
+  <Step title="Check house significations">
+    Each of the twelve houses governs a life area — health, wealth, siblings, home, children, enemies, marriage, longevity, luck, career, income, and liberation.
+  </Step>
+  <Step title="Analyse aspects and conjunctions">
+    Planets aspect other houses and planets. The classic Vedic aspect is the seventh-house (180°) aspect; Mars, Jupiter, and Saturn have additional special aspects.
+  </Step>
+</Steps>
+
+<Tip>
+The **Horoscope Calculator** on [vedastro.org](https://vedastro.org) generates both chart styles interactively. Enter any birth date, time, and place to see the SVG chart alongside a full table of planetary positions, house cusps, and nakshatra data — no account required.
+</Tip>
+
+## Related pages
+
+<CardGroup cols={2}>
+  <Card title="Life Predictor" icon="timeline" href="/features/life-predictor">
+    Combine the birth chart with Vimshottari Dasa periods to generate a full life prediction timeline.
+  </Card>
+  <Card title="API reference: Calculate" icon="code" href="/api-reference/calculate">
+    Browse all 200+ calculator endpoints, including individual planet and house data.
+  </Card>
+</CardGroup>

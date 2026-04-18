@@ -1,0 +1,132 @@
+---
+title: "Match API — marriage compatibility scoring"
+description: "Score Vedic marriage compatibility for a person against all profiles in the database using the traditional Ashta Koota Kuta system."
+keywords: ["vedastro match api", "ashta koota", "kuta score", "marriage compatibility", "find match", "vedic astrology compatibility"]
+---
+
+The VedAstro Match API scores a person's Vedic marriage compatibility against every person profile in the database using the traditional **Ashta Koota** (eight-fold) system. Each pairing receives a **Kuta score** — the higher the score, the stronger the compatibility. Results are filtered to a minimum score and returned in descending order so the best matches appear first.
+
+The API handles male/female assignment automatically. Regardless of whether the input person is male or female, they are placed in the correct gender position in the Kuta calculator.
+
+<Note>
+  To use this endpoint you need at least one saved person profile. Create one using the [Person API](/api-reference/person) before calling `FindMatch`.
+</Note>
+
+## Endpoint
+
+```
+GET https://api.vedastro.org/api/FindMatch/PersonId/{personId}
+```
+
+## Parameters
+
+<ParamField path="personId" type="string" required>
+  The unique ID of the person you want to find matches for. This is the `PersonId` returned when the profile was created via `AddPerson`. The person's gender determines which Kuta calculation position they occupy.
+</ParamField>
+
+## Response
+
+<ResponseField name="Status" type="string" required>
+  `"Pass"` if the request succeeded, `"Fail"` if it did not.
+</ResponseField>
+
+<ResponseField name="Payload" type="array" required>
+  A JSON array of `PersonKutaScore` objects, sorted by `KutaScore` in descending order. Only persons who meet the minimum compatibility threshold (score ≥ 70) are included.
+
+  <Expandable title="PersonKutaScore fields">
+    <ResponseField name="PersonId" type="string">
+      The unique ID of the matched person profile.
+    </ResponseField>
+    <ResponseField name="PersonName" type="string">
+      The display name of the matched person.
+    </ResponseField>
+    <ResponseField name="KutaScore" type="number">
+      Total Kuta compatibility points. A higher score indicates stronger compatibility. Only persons scoring 70 or above are returned.
+    </ResponseField>
+    <ResponseField name="Gender" type="string">
+      `Male` or `Female` — the gender of the matched person.
+    </ResponseField>
+    <ResponseField name="Age" type="number">
+      Age of the matched person in years, calculated from their stored birth date.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Example
+
+**Request**
+
+```bash
+GET https://api.vedastro.org/api/FindMatch/PersonId/abc123
+```
+
+**Response**
+
+```json
+{
+  "Status": "Pass",
+  "Payload": [
+    {
+      "PersonId": "xyz789",
+      "PersonName": "Jane Doe",
+      "KutaScore": 88,
+      "Gender": "Female",
+      "Age": 28
+    },
+    {
+      "PersonId": "def456",
+      "PersonName": "Mary Smith",
+      "KutaScore": 76,
+      "Gender": "Female",
+      "Age": 31
+    }
+  ]
+}
+```
+
+**No matches above the threshold**
+
+```json
+{
+  "Status": "Pass",
+  "Payload": []
+}
+```
+
+## How scoring works
+
+The Ashta Koota system evaluates eight compatibility dimensions, each contributing a maximum number of points:
+
+| Kuta | Max points | What it measures |
+|---|---|---|
+| Varna | 1 | Spiritual compatibility |
+| Vashya | 2 | Mutual attraction and control |
+| Tara | 3 | Birth star compatibility |
+| Yoni | 4 | Biological and physical compatibility |
+| Graha Maitri | 5 | Mental and intellectual harmony |
+| Gana | 6 | Temperament compatibility |
+| Bhakoot | 7 | Love and emotional harmony |
+| Nadi | 8 | Genetic and health compatibility |
+
+The traditional Ashta Koota system totals 36 points. The minimum threshold to appear in the `FindMatch` results is **70 points**, which uses VedAstro's extended scoring model that weights the Kutas accordingly.
+
+<Info>
+  The system checks all persons in the database, including public profiles under owner ID `101`. Private profiles under other owner IDs are included in the pool as well, since compatibility scoring does not require ownership.
+</Info>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Person API" icon="user" href="/api-reference/person">
+    Create and manage the person profiles used as input to FindMatch.
+  </Card>
+  <Card title="Match Checker feature" icon="heart" href="/features/match-checker">
+    Try the Match Checker interactively on vedastro.org.
+  </Card>
+  <Card title="Calculate endpoint" icon="calculator" href="/api-reference/calculate">
+    Run individual Kuta calculators directly if you need granular score breakdown.
+  </Card>
+  <Card title="API overview" icon="book-open" href="/api-guide/overview">
+    Understand the URL structure and response envelope used across all endpoints.
+  </Card>
+</CardGroup>
